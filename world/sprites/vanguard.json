@@ -1,0 +1,32 @@
+{
+  "kid": {
+    "layers": [
+      "assets/minifolks-villagers/Outline/MiniPeasant.png"
+    ],
+    "frame": [32, 32],
+    "anchor": [16, 32],
+    "scale": 3,
+    "faces": "right",
+    "animations": {
+      "idle": {"row": 0, "frames": 4, "fps": 5},
+      "walk": {"row": 1, "frames": 6, "fps": 9},
+      "sleep": {"row": 0, "frames": [0], "fps": 1, "rotate": -90}
+    }
+  },
+  "full_power": {
+    "layers": [
+      "assets/gandalfhardcore-characters/FREE Warrior/GandalfHardcore Warrior.png"
+    ],
+    "frame": [80, 64],
+    "anchor": [40, 64],
+    "scale": 2,
+    "faces": "left",
+    "animations": {
+      "idle": {"row": 7, "frames": 5, "fps": 6},
+      "walk": {"row": 8, "frames": 8, "fps": 12},
+      "attack": {"row": 14, "frames": 6, "fps": 12, "loop": false},
+      "hurt": {"row": 16, "frames": [0, 1, 1, 0], "fps": 8, "loop": false},
+      "victory": {"row": 12, "frames": [0, 1, 2, 3, 0, 1, 2, 3], "fps": 7, "loop": false}
+    }
+  }
+}

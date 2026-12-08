@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.db
+*.db-shm
+*.db-wal
+logs/
+.DS_Store
+phone-hosts.txt
+councils/

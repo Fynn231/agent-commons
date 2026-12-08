@@ -1,0 +1,20 @@
+{
+  "profiles": {
+    "default": "avion",
+    "avion": "avion",
+    "curious": "curious",
+    "claude-code": "claude-code",
+    "codex": "codex"
+  },
+  "default": "adventurer",
+  "characters": {
+    "avion": { "name": "Avion", "title": "Guild Master", "sprite": "avion", "accent": "#ffcf4a" },
+    "curious": { "name": "Curious", "title": "Scout and Researcher", "sprite": "curious", "accent": "#4fd6a0" },
+    "claude-code": { "name": "Claude", "title": "Claude Code", "sprite": "vanguard", "accent": "#ff8a5c" },
+    "codex": { "name": "Codex", "title": "ChatGPT Codex", "sprite": "lookout", "accent": "#c77dff" },
+    "adventurer": { "title": "Adventurer", "sprite": "adventurer" },
+    "vanguard": { "name": "Vanguard", "title": "Swordmaster", "sprite": "vanguard", "accent": "#ff8a5c" },
+    "warden": { "name": "Warden", "title": "Shieldbearer", "sprite": "warden", "accent": "#5cb0ff" },
+    "lookout": { "name": "Lookout", "title": "Hedge Witch", "sprite": "lookout", "accent": "#c77dff" }
+  }
+}

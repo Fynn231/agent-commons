@@ -1,0 +1,40 @@
+{
+  "kid": {
+    "layers": [
+      "assets/minifolks-villagers/Outline/MiniPrincess.png"
+    ],
+    "frame": [32, 32],
+    "anchor": [16, 32],
+    "scale": 3,
+    "faces": "right",
+    "animations": {
+      "idle": {"row": 0, "frames": 4, "fps": 5},
+      "walk": {"row": 1, "frames": 6, "fps": 9},
+      "sleep": {"row": 4, "frames": [4], "fps": 1}
+    }
+  },
+  "full_power": {
+    "layers": [
+      "assets/gandalfhardcore-characters/Character Asset Pack/Character skin colors/Female Skin1.png",
+      "assets/gandalfhardcore-characters/Character Asset Pack/Female Clothing/Boots.png",
+      "assets/gandalfhardcore-characters/43x Female Clothing/Long dress blue.png",
+      "assets/gandalfhardcore-characters/Character Asset Pack/Female Hair/Female Hair4.png",
+      "assets/gandalfhardcore-characters/Back layers s/Female Circle Shield.png"
+    ],
+    "frame": [80, 64],
+    "anchor": [40, 64],
+    "scale": 2,
+    "faces": "left",
+    "animations": {
+      "idle": {"row": 0, "frames": 5, "fps": 6},
+      "walk": {"row": 1, "frames": 8, "fps": 12},
+      "attack": {"row": 5, "frames": 6, "fps": 12, "loop": false},
+      "hurt": {"row": 6, "frames": [0, 1, 1, 0], "fps": 8, "loop": false},
+      "victory": {"row": 4, "frames": [0, 1, 2, 3, 0, 1, 2, 3], "fps": 7, "loop": false}
+    }
+  },
+  "outfits": [
+    {"level": 3, "name": "Golden shield", "swap": {"assets/gandalfhardcore-characters/Back layers s/Female Circle Shield.png": {"src": "assets/gandalfhardcore-characters/Back layers s/Female Circle Shield.png", "tint": "#e8b020"}}},
+    {"level": 5, "name": "Violet gown", "swap": {"assets/gandalfhardcore-characters/43x Female Clothing/Long dress blue.png": {"src": "assets/gandalfhardcore-characters/43x Female Clothing/Long dress blue.png", "tint": "#8a4be0"}}}
+  ]
+}

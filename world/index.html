@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Commons</title>
+<style>
+  html, body { margin: 0; height: 100%; background: var(--page); overflow: hidden; }
+  body { display: grid; place-items: center; box-sizing: border-box; }
+  @media (pointer: coarse) { #bar button, #bar select { padding-block: .5em !important; } }
+  canvas { display: block; }
+  #tip { position: fixed; pointer-events: none; padding: 6px 9px; border-radius: 6px; font: 12px system-ui;
+         color: var(--text); background: var(--panel); border: 1px solid var(--button-line); display: none; }
+  #bar { position: fixed; display: flex; align-items: center; gap: .6em; font: 12px system-ui; white-space: nowrap; }
+  #connection { padding: .25em .7em; border-radius: 1em; color: var(--warn); background: var(--button); } #connection.good { color: var(--good); } #connection.bad { color: var(--bad); }
+  #bar select { max-width: 13em; min-width: 5em; flex: 0 1 auto; } #bar > :not(select) { flex: none; }
+  #panel { position: fixed; top: 50%; right: 16px; transform: translateY(-50%); width: min(330px, calc(100vw - 32px)); max-height: calc(100vh - 90px);
+           overflow: auto; box-sizing: border-box; padding: 18px 20px; border-radius: 14px; font: 14px system-ui; color: var(--text);
+           background: var(--panel); border: 2px solid var(--line); }
+  #panel.left { right: auto; left: 16px; }
+  #panel h2 { margin: 0 34px 2px 0; font-size: 18px; color: var(--heading); overflow-wrap: anywhere; }
+  #panel h3 { margin: 16px 0 6px; font-size: 13px; color: var(--accent); }
+  #panel dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
+  #panel dt { color: var(--muted); } #panel dd { margin: 0; overflow-wrap: anywhere; }
+  #panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  #panel li.event { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+  #panel li.event small { color: var(--muted); } #panel li.event small.title { flex-basis: 100%; }
+  #panel .stage { display: block; margin-top: 8px; }
+  #panel .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-bottom: 3px; }
+  #panel .stages i { height: 6px; border-radius: 3px; background: var(--button-line); opacity: .45; }
+  #panel .stages i.on { background: var(--accent); opacity: 1; } #panel .stages.stuck i.on { background: var(--bad); }
+  #panel progress { width: 100%; height: 8px; accent-color: var(--accent); margin: 4px 0 8px; }
+  #panel .close { position: absolute; top: 14px; right: 14px; }
+  #panel .task { width: 100%; text-align: left; white-space: normal; border-radius: 8px; padding: .45em .7em; }
+  #panel .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  :is(#bar, #book, #panel, #tour, #ask, #council) :is(button, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  #spotlight { position: fixed; pointer-events: none; border-radius: 12px; border: 2px solid var(--line); box-shadow: 0 0 0 200vmax var(--dim); }
+  #spotlight.moving, #tour.moving { transition: left .3s, top .3s, width .3s, height .3s; }
+  #tour { position: fixed; margin: 0; inset: auto; width: min(390px, calc(100vw - 28px)); max-height: calc(100vh - 28px); box-sizing: border-box; padding: 18px 22px;
+          border-radius: 14px; font: 15px/1.45 system-ui; color: var(--text); background: var(--panel); border: 2px solid var(--line); }
+  #tour::backdrop { background: none; }
+  #tour h2 { margin: 2px 0 8px; font-size: 20px; color: var(--heading); } #tour p { margin: 0 0 10px; } #tour small { color: var(--muted); }
+  #tour .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  #tour .skip { margin-right: auto; } #tour .next { color: var(--primary-text); background: var(--primary); border-color: var(--primary); font-weight: bold; }
+  #bar button, #bar select, #panel button, #book button, #tour button, #ask button, #council button { padding: .25em .8em; border-radius: 1em; font: inherit; cursor: pointer; white-space: nowrap;
+                color: var(--button-text); background: var(--button); border: 1px solid var(--button-line); }
+  :is(#cutscenes, #sound)[aria-pressed="false"] { opacity: .75; text-decoration: line-through; }
+  #news { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; text-align: center;
+          font: bold 18px system-ui; color: var(--heading); background: var(--panel); border: 2px solid var(--line); pointer-events: none; }
+  #news:empty { display: none; }
+  #news small, #book small, #panel .sub { display: block; font: 13px system-ui; color: var(--muted); }
+  #ask { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: flex; gap: 6px; align-items: center; font: 13px system-ui; }
+  #ask textarea { flex: 1; min-width: 0; resize: none; max-height: 30vh; padding: .5em .9em; border-radius: 1.2em; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--button-line); }
+  #ask[hidden] { display: none; }
+  #council { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 22px 26px; border-radius: 14px;
+             font: 14px/1.5 system-ui; color: var(--text); background: var(--panel); border: 2px solid var(--line); }
+  #council::backdrop { background: var(--dim); }
+  #council h2 { margin: 0 0 8px; font-size: 22px; color: var(--heading); } #council h3 { margin: 18px 0 6px; font-size: 15px; color: var(--accent); }
+  #council h4 { margin: 12px 0 4px; font-size: 14px; } #council p { margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #council form { margin-top: 18px; text-align: right; }
+  #book { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 22px 26px; border-radius: 14px;
+          font: 14px system-ui; color: var(--text); background: var(--panel); border: 2px solid var(--line); }
+  #book::backdrop { background: var(--dim); }
+  #book h2 { margin: 0 0 4px; font-size: 22px; color: var(--heading); }
+  #book h3 { margin: 20px 0 8px; font-size: 14px; color: var(--accent); }
+  #book ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  #book .trophies { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  #book .locked { opacity: .6; }
+  #book progress { width: 100%; height: 8px; accent-color: var(--accent); }
+  #book form { margin-top: 18px; text-align: right; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="tip"></div>
+<div id="bar">
+  <span id="connection" role="status"></span>
+  <select id="board-filter" aria-label="Show one board" hidden></select>
+  <button id="quests" title="Every open task on Avion's boards">Quests</button>
+  <button id="guild" hidden></button>
+  <button id="cutscenes" title="Battle cutscenes when something happens. You can always replay a fight from its boss's panel."></button>
+  <button id="sound"></button>
+  <button id="theme"></button>
+  <button id="help" title="Show the walkthrough again">Help</button>
+</div>
+<form id="ask" hidden>
+  <textarea id="problem" rows="1" aria-label="Ask the council" placeholder="Ask the council… all your agents think it through together"></textarea>
+  <button class="send">Ask</button>
+  <button type="button" id="answer" hidden></button>
+</form>
+<dialog id="council" aria-labelledby="council-title"></dialog>
+<div id="news" role="status"></div>
+<aside id="panel" aria-label="Details" hidden></aside>
+<div id="spotlight" hidden></div>
+<dialog id="tour" aria-labelledby="tour-title"></dialog>
+<dialog id="book" aria-labelledby="book-title"></dialog>
+<script src="themes.js"></script>
+<script src="sprites.js"></script>
+<script src="map.js"></script>
+<script src="bosses.js"></script>
+<script src="progress.js"></script>
+<script src="battles.js"></script>
+<script src="panels.js"></script>
+<script src="tour.js"></script>
+<script src="sounds.js"></script>
+<script src="council.js"></script>
+<script>
+"use strict";
+// Agent Commons world view. Reads GET /state from the commons world server and animates it.
+// Nothing here calls a model: movement is game code, the server only says who is doing what.
+//   ?demo=1          run a scripted fight without a backend
+//   ?motion=reduce   still poses, as if the system's reduced-motion setting were on
+//   ?sprites=0       draw the procedural fallback instead of sprite sheets
+
+const { W, H } = WorldMap;              // logical size; scaled to fit the window
+const params = new URLSearchParams(location.search);
+const FEED = "/state";   // only readable by this page, so open it through the world server, not as a file
+
+const ROLE_COLORS = { attack: "#ff6b4a", defense: "#4aa8ff", scouting: "#5ee38c", support: "#ffd24a" };
+// How many steps behind the attacker each battle role stands; everyone shares the boss's floor.
+const FORMATION = { attack: 0, defense: 1, support: 2, scouting: 3 };
+const FORMATION_STEP = 46;
+const FEET = 40;   // an agent's (x, y) is its middle; this is how far below it the ground is
+const WALK_SPEED = { kid: 80, full_power: 320 };   // world units per second
+
+// Reduced motion: still poses, no wandering, shaking, particles or flashes. Follows the system live.
+const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+const calm = () => motionQuery.matches || params.get("motion") === "reduce";
+
+// Who's who: names, titles, colors and sprites. Until it loads, agents go by their plain ids.
+let registry = { profiles: {}, default: "unknown", characters: { unknown: {} } };
+Sprites.fetchJson("characters.json").then(r => { registry = r; }, err => console.warn("no character registry:", err.message));
+const who = e => Sprites.resolveCharacter(registry, e);
+const nameOf = e => who(e).name || e.id;                                // the default adventurer keeps its profile's name
+const levelOf = e => progress?.heroes[e.id]?.level ?? 1;
+const formsOf = e => Sprites.wear(sheets.get(who(e).sprite), levelOf(e));   // dressed for their level
+const accentOf = e => who(e).accent || `hsl(${e.hue} 80% 65%)`;
+
+let progress = null;      // the XP ledger's summary, when the feed has one
+let sheets = new Map();   // sprite name -> loaded forms; empty until loaded, or if loading fails
+if (params.get("sprites") !== "0")
+  Sprites.loadAll().then(s => { sheets = s; }, err => console.warn("sprites unavailable, using the drawn fallback:", err.message));
+
+// Light or dark: follows the system until the button is used, then that choice is remembered.
+const systemDark = matchMedia("(prefers-color-scheme: dark)"), themeButton = document.getElementById("theme");
+let savedTheme = null, themeName, theme;
+try { savedTheme = localStorage.getItem("theme"); } catch { /* storage blocked: follow the system */ }
+function applyTheme() {
+  themeName = Themes.pick(savedTheme, systemDark.matches); theme = Themes.THEMES[themeName];
+  const root = document.documentElement;
+  for (const [key, value] of Object.entries(theme.ui)) root.style.setProperty(`--${key}`, value);
+  root.style.colorScheme = themeName;
+  themeButton.textContent = themeName === "dark" ? "☾ Dark" : "☀\uFE0E Light";
+  themeButton.title = `Switch to the ${Themes.other(themeName)} theme`;
+}
+applyTheme();
+themeButton.addEventListener("click", () => {
+  savedTheme = Themes.other(themeName);
+  try { localStorage.setItem("theme", savedTheme); } catch { /* not remembered */ }
+  applyTheme(); paintMap();
+});
+systemDark.addEventListener("change", () => { applyTheme(); paintMap(); });
+
+// The still parts of the map, painted once; repainted when the art arrives or the theme changes.
+const mapCanvas = document.createElement("canvas");
+let mapArt = null;
+function paintMap() {
+  mapCanvas.width = W; mapCanvas.height = H;
+  WorldMap.paint(mapCanvas.getContext("2d"), mapArt, theme.world);
+}
+paintMap();
+WorldMap.load(Sprites.loadImage).then(art => { mapArt = art; paintMap(); },
+  err => console.warn("map art unavailable, using plain rooms:", err.message));
+
+const canvas = document.getElementById("world"), ctx = canvas.getContext("2d");
+const tip = document.getElementById("tip"), cutsceneButton = document.getElementById("cutscenes");
+let scale = 1;
+const touch = matchMedia("(pointer: coarse)");
+function resize() {
+  // On a phone the buttons get a strip of their own: inside the map they'd be too small to tap.
+  const strip = touch.matches && Math.min(innerWidth / W, innerHeight / H) < .75 ? 40 : 0;
+  const foot = document.getElementById("ask").hidden ? 0 : 46;   // the ask bar gets its own strip under the map
+  Object.assign(document.body.style, { paddingTop: `${strip}px`, paddingBottom: `${foot}px` });
+  scale = Math.min(innerWidth / W, (innerHeight - strip - foot) / H);
+  const dpr = devicePixelRatio || 1;
+  canvas.width = W * scale * dpr; canvas.height = H * scale * dpr;
+  canvas.style.width = `${W * scale}px`; canvas.style.height = `${H * scale}px`;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const box = canvas.getBoundingClientRect();   // the buttons sit in the map's top strip
+  // In a small window they'd be too tiny there, so they go above the map when there's room.
+  const above = scale < .75 && box.top >= 40;
+  Object.assign(document.getElementById("bar").style, { maxWidth: above ? "" : `${(W - 356 - 190) * scale}px`, left: `${above ? 8 : box.left + 190 * scale}px`, top: `${above ? box.top - 32 : box.top + 5 * scale}px`,
+    right: above ? "8px" : "", gap: above ? ".3em" : "", overflowX: above ? "auto" : "", fontSize: `${above ? 12 : Math.max(7, 12 * scale)}px` });
+}
+addEventListener("resize", resize); resize();
+
+// Stable per-id randomness so each agent keeps its colors and home spot across reloads.
+function hash(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------- world state ----------
+const agents = new Map();   // id -> entity
+const bosses = new Map();   // task_id -> entity
+const effects = [];         // short-lived animations
+let eventMemory = Battles.newMemory();   // which events were already played
+const battles = Battles.newQueue();      // cutscenes: one playing, the rest waiting
+let knownBosses = new Map();             // task_id -> every boss in the last feed, on the map or not
+let feedStatus = "connecting";           // connecting, up, down (our own server) or demo
+let connection;                          // whether the server can read Avion's boards
+let allBoards = [], boardFilter = "";    // filter: one board's slug, or "" for all
+let regions = WorldMap.assignRegions([]);   // board slug -> region
+let regionNames = new Map();                // region -> names of the boards living there
+let hiddenBosses = new Map();               // room -> bosses there's no space to show
+let openBosses = 0;
+
+const wanderSpot = () => rand(...WorldMap.span("hall").map((x, i) => x + (i ? -30 : 100)));   // clear of the furnace
+
+function syncState(state) {
+  connection = state.connection;
+  // Avion's boards can't be read: keep showing what was last seen instead of emptying the world.
+  if (connection && !connection.ok && knownBosses.size) {
+    for (const a of state.agents) if (a.outside && agents.has(a.id)) Object.assign(agents.get(a.id), a);   // they don't depend on the boards
+    return;
+  }
+  const boards = allBoards = state.boards || [];
+  if (boardFilter && !boards.some(b => b.slug === boardFilter)) boardFilter = "";
+  regions = WorldMap.assignRegions(boards);
+  regionNames = new Map();
+  for (const b of boards) regionNames.set(regions.get(b.slug), [...(regionNames.get(regions.get(b.slug)) || []), b.name]);
+
+  const boardNames = new Map(boards.map(b => [b.slug, b.name]));
+  const { places, hidden } = WorldMap.placeBosses(state.bosses.filter(b => !boardFilter || b.board === boardFilter), regions, new Set(state.agents.map(a => a.task_id)));
+  const open = new Set(state.bosses.map(b => b.task_id));
+  const before = knownBosses;   // a completed task has already left the feed when its event arrives
+  knownBosses = new Map(state.bosses.map(b => {
+    const region = WorldMap.regionOf(b.board, regions);
+    return [b.task_id, { ...b, region, boardName: boardNames.get(b.board), look: Bosses.lookFor(region, WorldMap.ROOMS[region].board, b.board, hash(String(b.board))) }];
+  }));
+  hiddenBosses = hidden; openBosses = open.size;
+  for (const b of state.bosses) {
+    const place = places.get(b.task_id);
+    if (!place) continue;
+    let e = bosses.get(b.task_id);
+    if (!e || e.leaving) { e = { hpShown: b.hp, shake: 0, action: null, animT: 0 }; bosses.set(b.task_id, e); }   // new, or reopened
+    if (e.room !== place.room) {   // bosses don't walk through walls: they vanish and reappear
+      if (e.room) burst(e.x, e.y, "#b48cff", 20);
+      Object.assign(e, { x: place.x, born: performance.now() });
+      burst(place.x, place.ground - 50, "#b48cff", 20);
+    }
+    const known = knownBosses.get(b.task_id), size = Bosses.sizeFor(known.look.species, b.difficulty, place.space);
+    Object.assign(e, { stale: false }, known, place, size, { x: e.x, tx: place.x, y: place.ground - size.lift - size.h / 2 });
+  }
+  for (const [id, e] of bosses) if (!places.has(id) && !e.leaving) {
+    const defeated = !open.has(id) && Bosses.wasDefeated(e, state.completed);
+    e.leaving = defeated ? "defeated" : "withdrawn";   // withdrawn: archived, off the map or unreadable. It just fades
+    if (defeated) setTimeout(() => defeat(e), 450); else e.leftAt = performance.now();
+  }
+
+  // An agent with no open task left drops out of the feed: it has gone back to bed.
+  const present = new Set(state.agents.map(a => a.id));
+  for (const [id, e] of agents) if (!present.has(id))
+    Object.assign(e, { status: "asleep", form: "kid", task_id: null, battle_role: null, chatting: false, sessions: [] });
+
+  state.agents.forEach(a => {
+    let e = agents.get(a.id);
+    if (!e) {
+      // Everyone gets a bed; past four, they share.
+      const h = hash(a.id), bed = WorldMap.BEDS[agents.size % WorldMap.BEDS.length] + Math.floor(agents.size / WorldMap.BEDS.length) * 14;
+      const ground = WorldMap.groundOf(a.guild_master ? "hall" : "dorms"), x = a.guild_master ? WorldMap.AVION_X : bed;
+      e = { x, y: ground - FEET, hue: h % 360, bed, path: [], goal: null, wanderAt: 0, flash: 0, facing: "right",
+            shownForm: a.form,   // the form on screen; it follows `form` through a transformation
+            morph: null,         // { to, t } while transforming
+            actions: [],         // queued one-shot animations: attack, hurt, victory
+            anim: "idle", animT: 0 };
+      agents.set(a.id, e);
+    }
+    Object.assign(e, a);
+  });
+
+  updateProgress(state.progress || null);
+  for (const ev of Battles.freshEvents(eventMemory, state.recent_events)) {
+    playEvent(ev);
+    const boss = knownBosses.get(ev.task_id) || before.get(ev.task_id), beat = Battles.beatFor(ev);
+    if (cutscenesOn && boss && beat && (!boardFilter || boss.board === boardFilter)) Battles.enqueue(battles, boss, partyOf(boss), beat);
+  }
+}
+const partyOf = boss => Object.keys(boss.party || {});
+
+// The finishing blow has landed: the only moment a boss's HP drops.
+function defeat(e) {
+  Object.assign(e, { hp: 0, leftAt: performance.now(), action: "death", animT: 0 });
+  burst(e.x, e.y, "#ffffff", 40); floatText(e.x, e.y - 20, "DEFEATED", "#fff", 20);
+}
+const LEAVE_MS = { defeated: 2200, withdrawn: 600 };
+
+function bossAction(b, name) { if (!b.leaving) Object.assign(b, { action: name, animT: 0 }); }
+
+function queueAction(e, name) {
+  if (e.shownForm === "full_power" && e.actions.length < Sprites.MAX_QUEUED_ACTIONS) e.actions.push(name);
+}
+
+const DRAWN_ACTION_SECONDS = .5;   // how long an action lasts for agents without a sprite sheet
+
+// Moves an agent through its queued actions and transformations, and picks its animation.
+function animate(e, dt, moving) {
+  const sprite = formsOf(e)?.[e.shownForm];
+  if (e.morph) {
+    e.morph.t += dt / Sprites.MORPH_SECONDS;
+    if (e.morph.t >= .5) e.shownForm = e.morph.to;
+    if (e.morph.t >= 1) e.morph = null;
+  } else if (e.form !== e.shownForm && !(e.shownForm === "full_power" && e.actions.length)) {
+    // Powering down waits for the last attack or victory to finish.
+    if (calm()) e.shownForm = e.form;
+    else {
+      e.morph = { to: e.form, t: 0 };
+      if (e.form === "full_power") burst(e.x, e.y, accentOf(e), 24);
+    }
+    e.actions.length = 0;
+  }
+  const action = e.morph || moving ? null : e.actions[0];   // arrive first, then strike
+  const name = Sprites.selectAnimation({ status: e.status, form: e.shownForm, moving, action });
+  if (name !== e.anim) { e.anim = name; e.animT = 0; } else e.animT += dt;
+  if (action && e.animT >= (sprite ? Sprites.duration(sprite.animations[action]) : DRAWN_ACTION_SECONDS)) {
+    e.actions.shift(); e.animT = 0;
+  }
+}
+
+// Where an agent wants to stand: [x, ground], or null to stay put.
+function targetFor(e, now) {
+  if (e.morph || (e.actions.length && e.form === "kid")) return null;   // finish the moment first
+  const boss = e.task_id != null && bosses.get(e.task_id);
+  if (boss && e.form === "full_power" && e.battle_role) {
+    const [left] = WorldMap.span(boss.room);
+    return [Math.max(left + 16, boss.tx - boss.reach - FORMATION[e.battle_role] * FORMATION_STEP), boss.ground];
+  }
+  if ((e.outside || e.chatting) && e.form === "full_power") return [WorldMap.BENCHES[e.id] ?? WorldMap.CHAT_BENCH, WorldMap.groundOf("hall")];
+  if (e.guild_master) return [WorldMap.AVION_X, WorldMap.groundOf("hall")];   // Avion holds court until he joins a fight
+  if (e.status === "asleep") return [e.bed, WorldMap.groundOf("dorms")];
+  if (e.wanderX === undefined || (!calm() && now > e.wanderAt)) {   // idle kids wander the Guild Hall
+    e.wanderAt = now + rand(4000, 9000);
+    e.wanderX = wanderSpot();
+  }
+  return [e.wanderX, WorldMap.groundOf("hall")];
+}
+
+// Walks an agent along the map toward its target. Returns whether it's moving.
+function walk(e, target, dt) {
+  if (!target) return false;
+  const [tx, tground] = target;
+  if (!e.goal || Math.abs(e.goal[0] - tx) > 1 || e.goal[1] !== tground) {
+    e.goal = target;
+    e.path = WorldMap.route(e.x, e.y + FEET, tx, tground) || [target];
+  }
+  if (calm()) { e.x = tx; e.y = tground - FEET; e.path = []; return false; }
+  const moving = e.path.length > 0;
+  let left = WALK_SPEED[e.shownForm] * dt;
+  while (e.path.length && left > 0) {
+    const [px, pground] = e.path[0], dx = px - e.x, dy = pground - FEET - e.y, distance = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 1) e.facing = dx > 0 ? "right" : "left";
+    if (distance <= left) { e.x = px; e.y = pground - FEET; e.path.shift(); }
+    else { e.x += dx / distance * left; e.y += dy / distance * left; }
+    left -= distance;
+  }
+  return moving;
+}
+
+// ---------- effects ----------
+function floatText(x, y, text, color, size = 14) { effects.push({ kind: "text", x, y, text, color, size, t: 0, life: 1.4 }); }
+function burst(x, y, color, n = 18) {
+  if (calm()) return;
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), v = rand(40, 160);
+    effects.push({ kind: "spark", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, t: 0, life: rand(.5, 1) });
+  }
+}
+// Shots only fly within a room; a hero still on the way strikes from afar without one.
+function projectile(from, to, color) { if (!calm() && Math.abs(from.y - to.y) < 60 && Math.abs(from.x - to.x) < 320) effects.push({ kind: "shot", from, to, color, t: 0, life: .45 }); }
+
+function playEvent(ev) {
+  const a = agents.get(ev.agent_id), b = bosses.get(ev.task_id);
+  if (!a) return;
+  const color = ROLE_COLORS[a.battle_role] || "#fff";
+  switch (ev.kind) {
+    case "progress":
+      queueAction(a, "attack");
+      if (b) { projectile(a, b, color); setTimeout(() => { b.shake = .4; bossAction(b, "hurt"); floatText(b.x, b.y - 20, "HIT!", "#ffb199"); }, 450); }
+      break;
+    case "error":
+      queueAction(a, "hurt");
+      a.flash = .6; floatText(a.x, a.y - 40, "OUCH", "#ff5577");
+      if (b) { bossAction(b, "attack"); projectile(b, a, "#c04cff"); }
+      break;
+    case "finding": floatText(a.x, a.y - 40, "!?", "#5ee38c"); break;
+    case "help": burst(a.x, a.y - 30, "#ffd24a", 14); floatText(a.x, a.y - 45, "HELP!", "#ffd24a"); break;
+    case "done":
+      queueAction(a, "attack"); queueAction(a, "victory");
+      if (b) { projectile(a, b, "#ffffff"); setTimeout(() => { b.shake = .7; bossAction(b, "hurt"); burst(b.x, b.y, color, 30); }, 450); }
+      break;
+    case "review":
+      if (!b) break;
+      if (ev.content.startsWith("approved")) { queueAction(a, "victory"); burst(b.x, b.y, "#4aa8ff", 36); floatText(b.x, b.y - 55, "FINISHER", "#9fd0ff", 18); }
+      else { floatText(b.x, b.y - 55, "+HEAL", "#7dffa8", 16); queueAction(a, "hurt"); a.flash = .4; }
+      break;
+  }
+}
+
+// ---------- drawing ----------
+// Text that stays readable on any scenery.
+function label(text, x, y, color, font = "bold 11px system-ui", align = "center", outline = true) {
+  ctx.font = font; ctx.textAlign = align; ctx.lineJoin = "round";
+  if (outline) { ctx.strokeStyle = "rgba(8, 8, 20, .85)"; ctx.lineWidth = 3.5; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+
+function fit(text, width) {   // uses the current font
+  if (ctx.measureText(text).width <= width) return text;
+  while (text && ctx.measureText(text + "…").width > width) text = text.slice(0, -1);
+  return text.trimEnd() + "…";
+}
+
+// Up to two lines, broken between words where possible.
+function wrapTwo(text, width) {
+  const words = text.split(" ");
+  let first = words.shift();
+  while (words.length && ctx.measureText(`${first} ${words[0]}`).width <= width) first += " " + words.shift();
+  return words.length ? [fit(first, width), fit(words.join(" "), width)] : [fit(first, width)];
+}
+
+function drawBackground(now) {
+  ctx.imageSmoothingEnabled = canvas.width < W;   // crisp pixels, except when shrunk to a small window
+  ctx.drawImage(mapCanvas, 0, 0);
+  WorldMap.drawLive(ctx, mapArt, now, openBosses, theme.world);
+  for (const [id, room] of Object.entries(WorldMap.ROOMS)) {
+    const x = room.left * WorldMap.TILE + 8, y = room.top * WorldMap.TILE + 16, names = regionNames.get(id);
+    label(room.label.toUpperCase(), x, y, theme.world.label, "800 11px system-ui", "left");
+    if (names) label(names.join(" + "), x + ctx.measureText(room.label.toUpperCase()).width + 10, y, theme.world.name, "11px system-ui", "left");
+  }
+  if (boardFilter) for (const id of WorldMap.REGIONS) if (id !== WorldMap.regionOf(boardFilter, regions)) {   // dim the other boards' regions
+    const { left, right, top, floor } = WorldMap.ROOMS[id], t = WorldMap.TILE;
+    ctx.fillStyle = "rgba(8, 8, 20, .68)"; ctx.fillRect(left * t, top * t, (right - left + 1) * t, (floor - top) * t);
+  }
+  if (connection && !connection.ok && !knownBosses.size)
+    label("Can't read Avion's boards right now. Trying again…", 864, 370, "#ffd9a0", "bold 16px system-ui");
+  for (const [room, list] of hiddenBosses) drawBanner(bannerAt(room), `+${list.length}`);
+}
+
+// A hanging banner: how many more bosses wait in this region than fit on screen.
+const bannerAt = room => [WorldMap.span(room)[1] - 40, WorldMap.ROOMS[room].top * WorldMap.TILE];
+function drawBanner([x, y], text) {
+  const cloth = (inset, color) => {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + inset, y); ctx.lineTo(x + 32 - inset, y); ctx.lineTo(x + 32 - inset, y + 38 - inset * 2);
+    ctx.lineTo(x + 16, y + 30 - inset); ctx.lineTo(x + inset, y + 38 - inset * 2); ctx.fill();
+  };
+  cloth(0, theme.world.banner[0]); cloth(2, theme.world.banner[1]);
+  label(text, x + 16, y + 19, "#fff3d0", "800 13px system-ui");
+}
+
+const bossForm = b => params.get("sprites") === "0" ? null : Bosses.formOf(b.look, Sprites.loadImage);
+const TIER_COLORS = ["#9fe0b0", "#ffc861", "#ff7a6b"];
+const MOOD_NOTES = { stale: ["NO HEARTBEAT", "#ffb44a"], blocked: ["BLOCKED", "#b9ccff"], in_review: ["UNDER REVIEW", "#b9ccff"] };
+
+function drawBoss(b, now, realNow) {
+  const left = b.leftAt ? (realNow - b.leftAt) / LEAVE_MS[b.leaving] : 0;
+  const mood = Bosses.moodOf(b), tier = Bosses.tierOf(b.difficulty), still = calm(), gone = b.leaving === "defeated" && b.leftAt;
+  // Task ids can be text (Hermes: "board/t_..."), so phases come from a hash, not the id itself.
+  const phase = hash(String(b.task_id)) % 100, frozen = still || mood === "stale";
+  const x = b.x + (b.shake > 0 && !still ? Math.sin(now / 20) * 6 * b.shake : 0);
+  const feet = b.ground - b.lift + (b.lift && !frozen && !gone ? Math.sin(now / 600 + phase) * 4 : 0), y = feet - b.h / 2;
+  const fadeOut = gone ? Math.min(1, (1 - left) * 3) : 1 - left, fadeIn = still ? 1 : (realNow - b.born) / 500;
+  ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, fadeOut, fadeIn));
+
+  const glow = mood === "in_battle" ? "255, 70, 50" : tier === 3 && mood !== "stale" ? "176, 92, 255" : null;
+  if (glow && !gone) {   // red while it's being fought; the hardest bosses smolder all the time
+    const r = Math.max(b.w, b.h) * .7, g = ctx.createRadialGradient(x, y, 4, x, y, r);
+    g.addColorStop(0, `rgba(${glow}, ${.5 + .12 * Math.sin(now / 220 + phase)})`); g.addColorStop(1, `rgba(${glow}, 0)`);
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, b.ground, b.w * .36, 4, 0, 0, 7); ctx.fill();
+
+  const form = bossForm(b);
+  if (form) {
+    const pace = mood === "in_battle" ? 1.5 : 1;   // restless in a fight
+    Sprites.draw(ctx, { ...form, scale: b.scale }, b.action || "idle", b.action ? b.animT : now / 1000 * pace + phase, x, feet,
+                 { facing: "left", still: still || (frozen && b.action !== "death"), smooth: true,
+                   tints: mood === "stale" ? [{ color: "#59606e", alpha: .62 }] : [] });
+  } else drawFallbackBoss(b, x, y, now, mood);
+
+  if (!gone) {
+    if (mood === "blocked") drawShield(x, y, b.w / 2 + 8, b.h / 2 + 10, now + phase * 50);
+    drawPlate(b, x, b.ground - b.lift - b.h - 18, tier);
+    const note = MOOD_NOTES[mood];
+    if (note) label(note[0], b.x + 8, b.ground + 18, note[1], "bold 10px system-ui");
+  }
+  ctx.restore();
+}
+
+// A stuck task's boss hides in a shield until someone unblocks it.
+function drawShield(x, y, rx, ry, now) {
+  const g = ctx.createRadialGradient(x, y, Math.min(rx, ry) * .4, x, y, Math.max(rx, ry));
+  g.addColorStop(0, "rgba(120, 170, 255, .04)"); g.addColorStop(1, "rgba(130, 180, 255, .42)");
+  ctx.fillStyle = g; ctx.strokeStyle = "rgba(200, 222, 255, .85)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255, 255, 255, .9)"; ctx.lineWidth = 3;   // a glint sliding around the rim
+  const at = now / 1600; ctx.beginPath(); ctx.ellipse(x, y, rx - 4, ry - 4, 0, at, at + .6); ctx.stroke();
+}
+
+// Name plate: board and difficulty, then the task title, then HP. It stays inside the room.
+function drawPlate(b, x, y, tier) {
+  const barW = Math.min(110, b.width - 70), width = Math.min(150, b.width - 16), hp = Math.max(0, b.hpShown) / 100;
+  ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(x - barW / 2 - 1, y - 1, barW + 2, 8);
+  ctx.fillStyle = hp > .5 ? "#ff5d5d" : hp > .2 ? "#ffa64a" : "#ffe14a"; ctx.fillRect(x - barW / 2, y, barW * hp, 6);
+  ctx.font = "bold 11px system-ui";
+  const lines = wrapTwo(b.title || b.name, width), marks = "◆".repeat(tier);
+  let half = Math.max(...lines.map(l => ctx.measureText(l).width));
+  ctx.font = "10px system-ui";
+  const marksW = ctx.measureText(marks).width + 4, board = b.boardName ? fit(b.boardName, width - marksW) : "";
+  const headW = ctx.measureText(board).width + marksW;
+  half = Math.max(half, headW) / 2;
+  const room = WorldMap.ROOMS[b.room], cx = Math.max(room.left * WorldMap.TILE + 6 + half, Math.min(x, (room.right + 1) * WorldMap.TILE - 6 - half));
+  lines.forEach((line, i) => label(line, cx, y - 7 - (lines.length - 1 - i) * 13, "#f2f3ff"));
+  const top = y - 7 - lines.length * 13;
+  label(marks, cx - headW / 2, top, TIER_COLORS[tier - 1], "10px system-ui", "left");
+  label(board, cx - headW / 2 + marksW, top, "#c3cbf5", "10px system-ui", "left");
+}
+
+// A spiky blob, for when the creature art isn't available.
+function drawFallbackBoss(b, x, y, now, mood) {
+  const size = b.h * .4;
+  ctx.fillStyle = mood === "stale" ? "#59606e" : "#7b2fd6";
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const ang = i / 24 * Math.PI * 2, r = size * (i % 2 ? 1 : 1.25) * (1 + .05 * Math.sin(now / 200 + i));
+    ctx[i ? "lineTo" : "moveTo"](x + Math.cos(ang) * r, y + Math.sin(ang) * r);
+  }
+  ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x - 12, y - 6, 7, 5, .3, 0, 7); ctx.ellipse(x + 6, y - 6, 7, 5, -.3, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1a0630"; ctx.beginPath(); ctx.arc(x - 14, y - 5, 3, 0, 7); ctx.arc(x + 4, y - 5, 3, 0, 7); ctx.fill();
+}
+
+const TAG_HEIGHT = { codex: 112, "claude-code": 126, avion: 146 };   // staggered, so neighbours' tags don't collide
+function drawAgent(e, now) {
+  const still = calm();
+  const morph = e.morph ? Sprites.morphAt(e.morph.t, e.morph.to) : null;
+  const shown = morph ? morph.form : e.shownForm, full = shown === "full_power";
+  const form = formsOf(e)?.[shown];
+  const accent = accentOf(e), roleColor = full && ROLE_COLORS[e.battle_role];
+  const x = e.x, asleep = !full && e.anim === "sleep";
+  const floor = e.y + FEET, ground = asleep ? floor - 17 : floor;   // sleepers lie on the mattress
+
+  ctx.save();
+  if (full) {   // aura
+    ctx.globalAlpha = .35 + .15 * Math.sin(now / 150);
+    const g = ctx.createRadialGradient(x, e.y, 4, x, e.y, 56);
+    g.addColorStop(0, accent); g.addColorStop(1, "transparent");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, e.y, 56, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  if (!asleep) { ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, ground, full ? 18 : 14, 4, 0, 0, 7); ctx.fill(); }
+  if (roleColor || e.guild_master) {   // ring on the ground: battle role, or gold for the guild master
+    ctx.strokeStyle = roleColor || accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, ground, full ? 26 : 22, 6, 0, 0, 7); ctx.stroke();
+  }
+  if (morph) {   // transformation: a ring and a glow behind the body while it changes
+    ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(.15, morph.glow);
+    ctx.beginPath(); ctx.arc(x, e.y, 12 + 58 * morph.ring, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  const aura = back => { if (!asleep) Progress.drawAura(ctx, levelOf(e), accent, x, ground, full ? 1 : .7, now, back); };
+  aura(true);
+  if (form) {
+    const name = e.anim in form.animations ? e.anim : "idle";
+    const offset = form.animations[name].loop === false ? 0 : e.hue / 60;   // so idlers don't move in lockstep
+    Sprites.draw(ctx, form, name, e.animT + offset, x, ground, {
+      facing: e.facing, stretch: morph?.stretch, still,
+      tints: [{ color: "#ffffff", alpha: morph ? morph.glow : 0 }, { color: "#ff3355", alpha: still ? 0 : e.flash }],
+    });
+  } else drawFallbackBody(e, now, full, accent);
+  aura(false);
+  if (e.guild_master) drawCrown(x, ground - (full ? 104 : 60) + Math.sin(now / 500) * 2, accent);
+
+  if (asleep) {
+    const z = still ? .3 : (now / 1400 + e.hue / 360) % 1;
+    ctx.fillStyle = "rgba(200,205,255,.9)"; ctx.font = "bold 12px system-ui"; ctx.globalAlpha = 1 - z;
+    ctx.fillText("z", x + 16, ground - 36 - z * 14); ctx.globalAlpha = 1;
+  }
+  const role = full && e.battle_role ? (e.guild_master ? "team lead" : e.battle_role) : e.guild_master ? who(e).title : e.status === "blocked" ? "blocked" : null;
+  const name = nameOf(e) + (progress && !e.outside ? ` Lv ${levelOf(e)}` : "");
+  const doing = (e.outside || e.chatting) && full && !e.morph && Panels.workingOn(e);   // the session they're on, above their head
+  if (doing) {
+    const text = e.status === "blocked" ? `Waiting: ${doing}` : doing, [left, right] = WorldMap.span("hall");
+    ctx.font = "bold 11px system-ui";
+    const half = ctx.measureText(text).width / 2 + 4;   // kept inside the hall
+    label(text, Math.max(left + half, Math.min(right - half, x)), floor - (TAG_HEIGHT[e.id] ?? 166), accent);
+  }
+  label(role ? `${name} · ${role}` : name, x, floor + 18, e.guild_master ? accent : "#dfe2ff",
+        e.guild_master ? "bold 11px system-ui" : "10px system-ui");
+  ctx.textAlign = "left"; ctx.restore();
+}
+
+// The guild master's floating crown, so Avion is recognizable at any size and in either form.
+const CROWN = ["#...#...#", "##.###.##", "#########", "#########"];
+function drawCrown(x, y, color) {
+  const px = 2, w = CROWN[0].length * px;
+  ctx.fillStyle = "#3a2606"; ctx.fillRect(x - w / 2 - px, y + CROWN.length * px, w + px * 2, px);
+  CROWN.forEach((row, r) => [...row].forEach((c, i) => {
+    if (c !== "#") return;
+    ctx.fillStyle = r === 0 ? "#fff3b8" : color; ctx.fillRect(x - w / 2 + i * px, y + r * px, px, px);
+  }));
+}
+
+// Procedural look for characters without a sprite sheet (or while sheets load).
+function drawFallbackBody(e, now, full, roleColor) {
+  const s = full ? 1 : .62;                                    // kids are smaller with bigger heads
+  const bob = Math.sin(now / (full ? 260 : 520) + e.hue) * (full ? 5 : 3);
+  const x = e.x, y = e.y + FEET - 34 * s - 4 + bob;
+  const skin = `hsl(${e.hue} 70% 82%)`, hair = `hsl(${e.hue} 75% 45%)`, outfit = `hsl(${(e.hue + 40) % 360} 55% 40%)`;
+  if (full) {   // cape behind the body
+    ctx.fillStyle = roleColor; ctx.beginPath();
+    ctx.moveTo(x - 10, y - 6); ctx.lineTo(x - 22 + Math.sin(now / 180) * 4, y + 36); ctx.lineTo(x + 2, y + 30); ctx.fill();
+  }
+  ctx.fillStyle = outfit; ctx.beginPath(); ctx.roundRect(x - 11 * s, y - 2 * s, 22 * s, 34 * s, 8 * s); ctx.fill();
+  const headR = full ? 15 : 13;                                  // head barely shrinks: chibi proportions
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(x, y - 14 * s - headR * .5, headR, 0, 7); ctx.fill();
+  const hy = y - 14 * s - headR * .5;
+  ctx.fillStyle = hair; ctx.beginPath();                         // spiky anime hair
+  ctx.moveTo(x - headR - 2, hy);
+  for (let i = 0; i <= 6; i++) ctx.lineTo(x - headR + i * headR / 3, hy - headR - (i % 2 ? 2 : (full ? 12 : 7)));
+  ctx.lineTo(x + headR + 2, hy); ctx.quadraticCurveTo(x, hy - headR * .5, x - headR - 2, hy); ctx.fill();
+  if (e.status === "asleep") {
+    ctx.strokeStyle = "#2a2140"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - 7, hy + 2); ctx.lineTo(x - 2, hy + 2); ctx.moveTo(x + 2, hy + 2); ctx.lineTo(x + 7, hy + 2); ctx.stroke();
+  } else {
+    ctx.fillStyle = full ? roleColor : "#2a2140";
+    ctx.beginPath(); ctx.ellipse(x - 5, hy + 1, 2.6, full ? 2 : 3.4, 0, 0, 7); ctx.ellipse(x + 5, hy + 1, 2.6, full ? 2 : 3.4, 0, 0, 7); ctx.fill();
+  }
+  if (e.flash > 0 && !calm()) {
+    ctx.globalAlpha = e.flash; ctx.fillStyle = "#ff3355";
+    ctx.beginPath(); ctx.arc(x, y + 4, 24 * s + 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+
+function drawEffects(dt) {
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const f = effects[i]; f.t += dt;
+    if (f.t >= f.life) { effects.splice(i, 1); continue; }
+    const k = f.t / f.life;
+    ctx.globalAlpha = 1 - k;
+    if (f.kind === "text") {
+      ctx.fillStyle = f.color; ctx.font = `900 ${f.size}px system-ui`; ctx.textAlign = "center";
+      ctx.fillText(f.text, f.x, f.y - (calm() ? 0 : k * 30)); ctx.textAlign = "left";
+    } else if (f.kind === "spark") {
+      ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x + f.vx * f.t, f.y + f.vy * f.t, 2.5, 0, 7); ctx.fill();
+    } else if (f.kind === "shot") {
+      ctx.globalAlpha = 1;
+      const px = f.from.x + (f.to.x - f.from.x) * k, py = f.from.y + (f.to.y - f.from.y) * k;
+      ctx.fillStyle = f.color; ctx.shadowColor = f.color; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawHud() {
+  label("AGENT COMMONS", 36, 22, "#f2f3ff", "800 16px system-ui", "left");
+  let x = W - 36 - 4 * 78;
+  for (const [role, color] of Object.entries(ROLE_COLORS)) {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + 5, 17, 5, 0, 7); ctx.fill();
+    label(role, x + 14, 21, "#dfe2ff", "11px system-ui", "left"); x += 78;
+  }
+}
+
+// ---------- XP, levels and the Guild Book ----------
+const guildButton = document.getElementById("guild"), book = document.getElementById("book"), newsBox = document.getElementById("news");
+const NEWS_MS = 3500, newsQueue = [];
+let newsUntil = 0;
+const heroOf = id => agents.get(id) || { id, profile: progress?.heroes[id]?.profile, hue: hash(id) % 360 };
+const outfitsOf = id => sheets.get(who(heroOf(id)).sprite)?.outfits;
+const el = (tag, text, ...children) => { const n = document.createElement(tag); if (text) n.textContent = text; n.append(...children); return n; };
+
+function updateProgress(next) {
+  const before = progress;
+  if (next) progress = next;   // a ledger that's busy for a moment doesn't take anyone's level away
+  if (!progress) return;
+  newsQueue.push(...Progress.news(before, next, id => nameOf(heroOf(id)), outfitsOf));
+  const won = progress.achievements.filter(a => a.at !== null).length;
+  const text = `Guild Lv ${progress.guild.level} · ${won}/${progress.achievements.length} trophies`;
+  if (guildButton.textContent !== text) guildButton.textContent = text;
+  guildButton.hidden = false;
+}
+
+// One announcement at a time, after any cutscene.
+function showNews(now) {
+  if (now < newsUntil) return;
+  const item = battles.scene || battles.waiting.length || touring() ? null : newsQueue.shift();
+  if (!item) { if (newsBox.hasChildNodes()) newsBox.replaceChildren(); return; }
+  newsUntil = now + NEWS_MS;
+  chime(Sounds.NEWS);
+  newsBox.replaceChildren(item.text, el("small", item.detail));
+  const hero = item.kind === "level" && agents.get(item.agent);
+  if (hero) burst(hero.x, hero.y, accentOf(hero), 40);
+}
+
+function openBook() {
+  const meter = (p, label) => Object.assign(el("progress"), { value: p.into, max: p.needed, ariaLabel: `${label}: ${p.into} of ${p.needed} XP to the next level` });
+  const item = (title, small, ...more) => el("li", "", el("strong", title), el("small", small), ...more);
+  const plural = n => `${n} ${n === 1 ? "victory" : "victories"}`, { guild } = progress;
+  const known = new Set([...Object.keys(progress.heroes), ...[...agents.values()].filter(a => !a.outside).map(a => a.id)]);
+  const heroes = [...known].map(id => ({ id, victories: 0, xp: 0, level: 1, into: 0, needed: 100, ...progress.heroes[id] })).sort((a, b) => b.xp - a.xp);
+  const title = Object.assign(el("h2", `Guild level ${guild.level}`), { id: "book-title" });
+  const trophies = el("ul", "", ...progress.achievements.map(a => {
+    const li = item(`${a.at !== null ? "★" : "☆"} ${a.name}`, a.at !== null ? `${a.how} · ${new Date(a.at * 1000).toLocaleDateString()}` : a.how);
+    li.classList.toggle("locked", a.at === null); return li;
+  }));
+  trophies.className = "trophies";
+  const close = Object.assign(el("form", "", el("button", "Close")), { method: "dialog" });
+  book.replaceChildren(title, el("small", `${plural(guild.victories)} · ${guild.into} of ${guild.needed} XP to the next level`), meter(guild, "Guild"),
+    el("h3", "Heroes"), el("ul", "", ...heroes.map(h => {
+      const next = Progress.nextReward(h.level, outfitsOf(h.id));
+      return item(`${nameOf(heroOf(h.id))} · level ${h.level}`, `${plural(h.victories)} · ${h.into} of ${h.needed} XP${next ? ` · level ${next.level} unlocks: ${next.name}` : ""}`, meter(h, nameOf(heroOf(h.id))));
+    })),
+    el("h3", "Trophies"), trophies,
+    el("h3", "How XP works"), el("small", "XP comes only from tasks Hermes logged as completed, once per task. Tasks that were blocked or crashed along the way pay more. Work nobody was assigned to counts for the guild."),
+    close);
+  book.showModal();
+}
+guildButton.addEventListener("click", openBook);
+
+// ---------- info panels and the top bar ----------
+const panel = document.getElementById("panel"), connectionText = document.getElementById("connection"), filterBox = document.getElementById("board-filter");
+let panelView = null, panelShown = "", panelOpener = null, barShown = "";   // view: { kind: "boss" | "hero" | "quests", id }
+const seconds = () => Date.now() / 1000;
+const button = (text, onclick, className = "") => Object.assign(el("button", text), { onclick, className });
+
+function openPanel(view, left = false) {
+  if (panel.hidden || !panel.contains(document.activeElement)) panelOpener = document.activeElement;
+  panelView = view; panelShown = ""; panel.classList.toggle("left", left);
+  renderPanel();
+  panel.querySelector("button")?.focus({ preventScroll: true });
+}
+function closePanel() {
+  if (!panelView) return;
+  const hadFocus = panel.contains(document.activeElement);
+  panelView = null; panel.hidden = true;
+  if (hadFocus) panelOpener?.focus?.({ preventScroll: true });
+}
+
+function panelContent() {
+  const { kind, id } = panelView, name = key => nameOf(heroOf(key));
+  if (kind === "quests") return { title: boardFilter ? "Quests on this board" : "Open quests", subtitle: "Avion's open tasks. Pick one for its details.", facts: [], log: [],
+    groups: Panels.questList([...knownBosses.values()], allBoards, boardFilter).map(g => ({ name: g.name, tasks: g.tasks.map(b => [b.task_id, b.title || b.name, Panels.stageOf(b)]) , done: g.done, total: g.total })) };
+  if (kind === "boss") {
+    const boss = knownBosses.get(id);
+    return boss ? Panels.bossPanel(boss, name, seconds()) : { title: "Quest closed", subtitle: "This task isn't open any more.", facts: [], log: [] };
+  }
+  const hero = agents.get(id);
+  if (hero.outside) return Panels.outsidePanel(hero, { name: name(id), title: who(hero).title }, seconds());
+  return Panels.heroPanel(hero, { name: name(id), title: who(hero).title, level: progress && (progress.heroes[id] || { level: 1, into: 0, needed: 100 }),
+                                  tasks: [...knownBosses.values()].filter(b => partyOf(b).includes(id)) }, seconds());
+}
+
+function stageBar({ step, of, stuck, label }) {
+  const bar = Object.assign(el("span", "", ...Array.from({ length: of }, (_, i) => Object.assign(el("i"), { className: i < step ? "on" : "" }))), { className: stuck ? "stages stuck" : "stages" });
+  bar.setAttribute("aria-hidden", "true");
+  return Object.assign(el("span", "", bar, Object.assign(el("small", `${label} · stage ${step} of ${of}`), { className: "sub" })), { className: "stage" });
+}
+
+function renderPanel() {
+  const content = panelContent(), shown = JSON.stringify(content);
+  if (shown === panelShown) return;
+  panelShown = shown;
+  const focused = panel.contains(document.activeElement) ? [...panel.querySelectorAll("button")].indexOf(document.activeElement) : -1, { scrollTop } = panel;
+  const { kind, id } = panelView, boss = kind === "boss" && knownBosses.get(id), current = kind === "hero" && knownBosses.get(agents.get(id).task_id);
+  const toBoss = key => () => openPanel({ kind: "boss", id: key }, panel.classList.contains("left"));
+  const actions = [boss && button("Watch its fight", () => Battles.watch(battles, knownBosses.get(id), partyOf(boss))),
+                   current && button("See the task", toBoss(current.task_id)),
+                   kind === "boss" && button("All quests", () => openPanel({ kind: "quests" }, panel.classList.contains("left")))].filter(Boolean);
+  const facts = el("dl", "", ...content.facts.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
+  const log = content.log.map(([what, at, title]) => Object.assign(el("li", "", el("span", what), el("small", at), ...(title ? [Object.assign(el("small", title), { className: "title" })] : [])), { className: "event" }));
+  const groups = (content.groups || []).flatMap(g => [el("h3", `${g.name} (${g.tasks.length} open)`),
+    ...(g.total ? [Object.assign(el("div", `${g.done} of ${g.total} quests done`), { className: "sub" }), Object.assign(el("progress"), { max: g.total, value: g.done })] : []),
+    el("ul", "", ...g.tasks.map(([key, title, stage]) => { const b = button(title, toBoss(key), "task"); b.append(stageBar(stage)); return el("li", "", b); }))]);
+  panel.replaceChildren(Object.assign(button("✕", closePanel, "close"), { ariaLabel: "Close" }), el("h2", content.title), Object.assign(el("div", content.subtitle), { className: "sub" }),
+    ...(content.stage ? [stageBar(content.stage)] : []), ...(content.facts.length ? [facts] : []), ...(actions.length ? [Object.assign(el("div", "", ...actions), { className: "actions" })] : []),
+    ...(log.length ? [el("h3", content.logTitle || "Recent activity"), el("ul", "", ...log)] : []), ...groups);
+  panel.scrollTop = scrollTop;
+  if (focused >= 0) panel.querySelectorAll("button")[focused]?.focus({ preventScroll: true });
+}
+
+let panelsAt = 0;
+function updatePanels(busy) {   // every frame; the text is refreshed twice a second
+  panel.hidden = busy || touring() || !panelView;
+  if (performance.now() - panelsAt < 500) return;
+  panelsAt = performance.now();
+  if (panelView && !busy) renderPanel();
+  const c = Panels.connectionText(feedStatus, connection, allBoards.length, seconds()), bar = JSON.stringify([c, allBoards, boardFilter]);
+  if (bar === barShown) return;
+  barShown = bar;
+  connectionText.textContent = `● ${c.text}`; connectionText.className = c.tone; connectionText.title = c.detail;
+  filterBox.replaceChildren(new Option("All boards", ""), ...allBoards.map(b => new Option(b.name, b.slug)));
+  filterBox.value = boardFilter; filterBox.hidden = allBoards.length < 2;
+}
+filterBox.addEventListener("change", () => { boardFilter = filterBox.value; if (lastState) syncState(lastState); });
+document.getElementById("quests").addEventListener("click", () => panelView?.kind === "quests" ? closePanel() : openPanel({ kind: "quests" }));
+
+// ---------- walkthrough ----------
+const tourCard = document.getElementById("tour"), spotlight = document.getElementById("spotlight");
+let tourStep = -1;   // -1: no tour
+const touring = () => tourStep >= 0;
+let tourDone = false;
+try { tourDone = localStorage.getItem("walkthrough") === "done"; } catch { /* storage blocked: it shows each time */ }
+
+function startTour() { Battles.clear(battles); closePanel(); showStep(0); }
+function endTour() {   // finished or skipped: either way it won't start by itself again
+  tourStep = -1; tourDone = true; tourCard.close(); spotlight.hidden = true;
+  try { localStorage.setItem("walkthrough", "done"); } catch { /* not remembered */ }
+}
+function playExample() {
+  battles.scene = Object.assign(Battles.newScene(Tour.exampleBoss, ["vanguard"], Tour.exampleBeats), { example: true });
+  tourCard.close(); spotlight.hidden = true;   // updateTour brings the card back afterwards
+}
+
+function showStep(n) {
+  const opening = !touring(), step = Tour.STEPS[tourStep = n], last = n === Tour.STEPS.length - 1;
+  const next = button(last ? "Start watching" : "Next", () => last ? endTour() : showStep(n + 1), "next");
+  tourCard.replaceChildren(el("small", `${n + 1} of ${Tour.STEPS.length}`), Object.assign(el("h2", step.title), { id: "tour-title" }), ...step.text.map(t => el("p", t)),
+    ...(step.example ? [button("Play an example", playExample)] : []),
+    Object.assign(el("div", "", ...(last ? [] : [button("Skip tour", endTour, "skip")]), ...(n ? [button("Back", () => showStep(n - 1))] : []), next), { className: "actions" }));
+  if (!tourCard.open) tourCard.showModal();
+  for (const box of [tourCard, spotlight]) box.classList.toggle("moving", !opening && !calm());
+  placeTour(); next.focus();
+}
+
+// The target's box in window pixels, or null for the middle of the screen.
+function tourTarget(target) {
+  const box = canvas.getBoundingClientRect(), map = (x, y, w, h) => ({ x: box.left + x * scale, y: box.top + y * scale, w: w * scale, h: h * scale });
+  const room = id => { const r = WorldMap.ROOMS[id], t = WorldMap.TILE; return map(r.left * t, r.top * t, (r.right - r.left + 1) * t, (r.floor - r.top) * t + 24); };
+  const around = (...ids) => { const r = document.getElementById(ids.find(id => !document.getElementById(id).hidden)).getBoundingClientRect(); return { x: r.x - 5, y: r.y - 4, w: r.width + 10, h: r.height + 8 }; };
+  const standing = [...bosses.values()].filter(b => !b.leaving);
+  switch (target) {
+    case undefined: return null;
+    case "boss": return room(standing.find(b => b.room !== "arena")?.room || "vale");
+    case "blocked": { const b = standing.find(b => b.state === "blocked"); return b ? map(b.x - b.w / 2 - 24, b.ground - b.h - 78, b.w + 48, b.h + 104) : tourTarget("boss"); }
+    case "legend": return map(W - 356, 2, 330, 28);
+    case "guild": return around("guild", "bar");
+    case "bar": return around("bar");
+    default: return room(target);
+  }
+}
+
+function placeTour() {
+  const t = tourTarget(Tour.STEPS[tourStep].target), px = n => `${Math.round(n)}px`;
+  const { x, y } = Tour.placeCard(t, { w: tourCard.offsetWidth, h: tourCard.offsetHeight }, { w: innerWidth, h: innerHeight });
+  Object.assign(tourCard.style, { left: px(x), top: px(y) });
+  const s = t || { x: innerWidth / 2, y: innerHeight / 2, w: 0, h: 0 };   // nothing to point at: a dot behind the card dims everything
+  Object.assign(spotlight.style, { left: px(s.x), top: px(s.y), width: px(s.w), height: px(s.h) });
+  spotlight.hidden = false;
+}
+
+function updateTour() {   // every frame
+  if (!touring()) { if (!tourDone && agents.size && !document.querySelector("dialog[open]")) startTour(); return; }
+  if (battles.scene) return;
+  if (tourCard.open) placeTour(); else showStep(tourStep);
+}
+tourCard.addEventListener("cancel", ev => { ev.preventDefault(); endTour(); });   // Esc
+tourCard.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowRight" && tourStep < Tour.STEPS.length - 1) showStep(tourStep + 1);
+  if (ev.key === "ArrowLeft" && tourStep > 0) showStep(tourStep - 1);
+});
+document.getElementById("help").addEventListener("click", startTour);
+
+// ---------- cutscenes ----------
+let cutscenesOn = true;
+try { cutscenesOn = localStorage.getItem("cutscenes") !== "off"; } catch { /* storage blocked: stay on */ }
+function showCutsceneSetting() {
+  cutsceneButton.textContent = `Cutscenes: ${cutscenesOn ? "on" : "off"}`;
+  cutsceneButton.setAttribute("aria-pressed", cutscenesOn);
+}
+cutsceneButton.addEventListener("click", () => {
+  cutscenesOn = !cutscenesOn;
+  if (!cutscenesOn) Battles.clear(battles);
+  try { localStorage.setItem("cutscenes", cutscenesOn ? "on" : "off"); } catch { /* not remembered */ }
+  showCutsceneSetting();
+});
+showCutsceneSetting();
+addEventListener("keydown", ev => { if (ev.key !== "Escape" || book.open || tourCard.open || document.getElementById("council").open) return; if (battles.scene) Battles.clear(battles); else closePanel(); });
+
+let stage = null;   // the last battle's painted scenery
+function backdrop(region) {
+  if (stage?.region !== region || stage.art !== mapArt || stage.theme !== theme) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    WorldMap.paintStage(c.getContext("2d"), mapArt, region, Battles.GROUND, theme.world);
+    stage = { region, art: mapArt, theme, canvas: c };
+  }
+  return stage.canvas;
+}
+
+function drawBattle(scene, now, still) {
+  ctx.imageSmoothingEnabled = canvas.width < W;
+  Battles.draw(ctx, scene, {
+    W, H, now, still, label, fit, backdrop, colors: theme.ui, demo: feedStatus === "demo",
+    hero: id => {
+      const e = agents.get(id) || { id, sprite: id, hue: hash(id) % 360, flash: 0 };
+      return { name: nameOf(e), accent: accentOf(e), level: levelOf(e), forms: formsOf(e), fallback: (x, ground, full, size) => {
+        ctx.save(); ctx.translate(x, ground); ctx.scale(size, size);
+        drawFallbackBody({ ...e, x: 0, y: -FEET, status: "working", flash: 0 }, now, full, accentOf(e)); ctx.restore();
+      } };
+    },
+    bossForm,
+    bossFallback: (boss, x, y, h) => drawFallbackBoss({ ...boss, h }, x, y, now, "open"),
+    shield: (x, y, rx, ry) => drawShield(x, y, rx, ry, now),
+  });
+}
+
+// ---------- sound ----------
+const soundButton = document.getElementById("sound"), sounds = Sounds.player();
+let soundOn = false;
+try { soundOn = localStorage.getItem("sound") === "on"; } catch { /* storage blocked: stay quiet */ }
+function showSoundSetting() {
+  soundButton.textContent = `♪ ${soundOn ? "on" : "off"}`;
+  soundButton.setAttribute("aria-pressed", soundOn);
+  soundButton.title = soundOn ? "Sound effects are on" : "Turn on sound effects for battles and level-ups";
+}
+soundButton.addEventListener("click", () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem("sound", soundOn ? "on" : "off"); } catch { /* not remembered */ }
+  showSoundSetting();
+  if (soundOn) sounds.start().then(() => sounds.play(Sounds.SWITCHED_ON));
+});
+showSoundSetting();
+// Remembered as on: the browser still waits for a first click or key press before it allows sound.
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => { if (soundOn) sounds.start(); }, { once: true });
+const chime = name => { if (soundOn && name) sounds.play(name); };
+
+// ---------- loop ----------
+let last = performance.now(), frameRequest = 0;
+function frame(now) {
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;   // time never runs backwards
+  const still = calm(), drawNow = still ? 0 : now;   // a frozen clock stops every idle wobble at once
+  const ease = rate => still ? 1 : Math.min(1, dt * rate);
+  drawBackground(drawNow);
+  for (const [id, b] of bosses) {
+    b.x += (b.tx - b.x) * ease(3); b.animT += dt;
+    if (b.action && b.action !== "death" && b.animT >= Sprites.duration(Bosses.animationsOf(b.look.species)[b.action])) b.action = null;
+    b.hpShown += (b.hp - b.hpShown) * ease(4); b.shake = Math.max(0, b.shake - dt);
+    if (b.leftAt && now - b.leftAt > LEAVE_MS[b.leaving]) bosses.delete(id); else drawBoss(b, drawNow, now);
+  }
+  // Painter's order by y so lower sprites overlap higher ones.
+  const list = [...agents.values()].sort((p, q) => p.y - q.y);
+  for (const e of list) {
+    const moving = walk(e, targetFor(e, now), dt);
+    if (!moving && e.shownForm === "full_power") e.facing = "right";   // bosses stand to the right
+    e.flash = Math.max(0, e.flash - dt);
+    animate(e, dt, moving);
+    drawAgent(e, drawNow);
+  }
+  drawEffects(dt);
+  drawHud();
+  const scene = touring() && !battles.scene ? null : Battles.advance(battles, dt);   // news waits until the tour is over
+  updateTour();
+  updatePanels(!!scene);
+  if (scene) { drawBattle(scene, drawNow, still); tip.style.display = "none"; chime(Sounds.due(scene, Battles.progress(scene))); }
+  showNews(now);
+  frameRequest = requestAnimationFrame(frame);
+}
+
+// Nothing runs while the tab is hidden. Coming back shows the current state without replaying
+// everything that happened in between.
+document.addEventListener("visibilitychange", () => {
+  cancelAnimationFrame(frameRequest);
+  if (document.hidden) return;
+  eventMemory = Battles.newMemory(); Battles.clear(battles);
+  last = performance.now(); frameRequest = requestAnimationFrame(frame);
+  misses = 0;   // someone's looking again: don't keep them waiting on a slow retry
+  if (!params.get("demo")) poll();
+});
+
+const pointer = ev => { const r = canvas.getBoundingClientRect(); return [(ev.clientX - r.left) / scale, (ev.clientY - r.top) / scale]; };
+const bossAt = (x, y) => [...bosses.values()].find(b => !b.leaving && Math.abs(b.x - x) < b.w / 2 && Math.abs(b.y - y) < b.h / 2 + 8);
+
+const bannerUnder = (x, y) => [...hiddenBosses].find(([room]) => { const [bx, by] = bannerAt(room); return x >= bx && x <= bx + 32 && y >= by && y <= by + 38; });
+const onQuestBoard = (x, y) => { const g = WorldMap.groundOf("hall"); return Math.abs(x - WorldMap.QUEST_BOARD_X) < 36 && y > g - 92 && y < g - 38; };
+const heroAt = (x, y) => [...agents.values()].find(e => Math.hypot(e.x - x, e.y - y) < 30);
+
+canvas.addEventListener("click", ev => {   // skip the cutscene that's on, or open what was clicked
+  if (battles.scene) { Battles.skip(battles); return; }
+  const [x, y] = pointer(ev), hero = heroAt(x, y), boss = !hero && bossAt(x, y), left = x > W / 2;   // the panel opens on the far side
+  if (hero) openPanel({ kind: "hero", id: hero.id }, left);
+  else if (boss) openPanel({ kind: "boss", id: boss.task_id }, left);
+  else if (bannerUnder(x, y) || onQuestBoard(x, y)) openPanel({ kind: "quests" }, left);
+  else closePanel();
+});
+
+canvas.addEventListener("mousemove", ev => {
+  const [mx, my] = pointer(ev);
+  if (battles.scene) { canvas.style.cursor = "pointer"; return; }
+  const agent = heroAt(mx, my), boss = !agent && bossAt(mx, my), banner = bannerUnder(mx, my);
+  const text = agent ? [nameOf(agent), who(agent).title, Panels.statusText(agent.status)]
+    : boss ? [boss.name, Panels.statusText(boss.hermes_status || boss.state)]
+    : banner ? ["Also waiting here", ...banner[1].map(b => b.title || b.name)] : onQuestBoard(mx, my) && ["Quest board"];
+  canvas.style.cursor = text ? "pointer" : "";
+  tip.style.display = text ? "block" : "none";
+  if (!text) return;
+  tip.textContent = text.filter(Boolean).join(" · ");
+  tip.style.left = `${Math.max(4, Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${Math.min(ev.clientY + 12, innerHeight - tip.offsetHeight - 8)}px`;
+});
+
+// ---------- data sources ----------
+let pollTimer = 0, polling = false, misses = 0, lastState = null;   // misses: failed polls in a row
+async function poll() {
+  clearTimeout(pollTimer);
+  if (polling || document.hidden) return;   // visibilitychange starts it again
+  polling = true;
+  try {
+    const res = await fetch(FEED, { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) throw new Error(res.status);
+    lastState = await res.json(); feedStatus = "up";
+  } catch {
+    feedStatus = "down";
+  }
+  if (feedStatus === "up") try { syncState(lastState); } catch (err) { console.error("couldn't show the latest state:", err); }
+  polling = false;
+  misses = feedStatus === "up" && lastState.connection?.ok !== false ? 0 : misses + 1;
+  pollTimer = setTimeout(poll, Panels.pollDelay(misses));
+}
+
+// Scripted fight with the same JSON shape as the server, for trying the world without a backend.
+function startDemo() {
+  feedStatus = "demo";
+  const agentsDef = [["claude-opus", "lead", "vanguard"], ["claude-haiku", "worker", "warden"], ["local-scout", "scout", "lookout"]];
+  let eventId = 0, tick = 0;
+  const state = { agents: agentsDef.map(([id, tier, sprite]) => ({ id, tier, sprite, status: "asleep", form: "kid", task_id: null, battle_role: null })),
+                  bosses: [], recent_events: [],
+                  boards: [{ slug: "avion-rd", name: "Music Studio" }, { slug: "avion-reliability-pilot", name: "House Chores" },
+                           { slug: "career-track", name: "Book Club" }, { slug: "business-track", name: "Game Jam" }] };
+  // One of everything: waiting, blocked, stale, easy to hard, and more than fit in a region.
+  const waiting = [["avion-rd", "Record the bass line", "medium", "blocked"], ["avion-rd", "Tune the drum kit", "low"], ["avion-rd", "Label the old tapes", "low"], ["avion-rd", "Record the cowbell", "low"],
+                   ["avion-reliability-pilot", "Fix the garden gate", "low"],
+                   ["avion-reliability-pilot", "Descale the kettle again", "high"], ["career-track", "Choose the next book", "high", "blocked"],
+                   ["business-track", "Draw the title screen", "medium"], ["business-track", "Playtest level two", "medium", "in_battle", true]]
+    .map(([board, title, difficulty, status = "open", stale = false], i) =>
+      ({ task_id: 100 + i, board, title, name: title, difficulty, state: status, stale, hp: 100, party: {} }));
+  state.bosses = [...waiting];
+  // Made-up XP: Warden's approval at the end of the fight earns a level, an outfit and a trophy.
+  const trophy = (id, name, how, at = null) => ({ id, name, how, at });
+  const ledger = (xp, level, into, guildInto, recent, slayer) => ({
+    heroes: { "claude-opus": { xp: 700, level: 4, into: 100, needed: 400, victories: 6 }, "claude-haiku": { xp, level, into, needed: level * 100, victories: level },
+              "local-scout": { xp: 1000, level: 5, into: 0, needed: 500, victories: 8 }, avion: { xp: 1600, level: 6, into: 100, needed: 600, victories: 12 } },
+    guild: { xp: 3300 + xp, level: 5, into: guildInto, needed: 1250, victories: 26 + level },
+    achievements: [trophy("first", "First Victory", "Complete a task", 1790000000), trophy("slayer", "Giant Slayer", "Complete a task that hit three or more setbacks", slayer),
+                   trophy("legend", "Living Legend", "Complete 50 tasks")], recent });
+  const DEMO_XP = [ledger(200, 2, 100, 1000, [], null), ledger(400, 3, 100, 1200, [{ id: "demo", agent_id: "claude-haiku", xp: 200, title: "Fix the MIDI export" }], 1790000000)];
+  state.progress = DEMO_XP[0];
+  state.agents.push({ id: "avion", profile: "default", tier: "guild_master", sprite: "avion", guild_master: true,
+                      status: "idle", form: "kid", task_id: null, battle_role: null });
+  const set = (id, patch) => Object.assign(state.agents.find(a => a.id === id), patch);
+  const ev = (agent_id, kind, content) => { state.recent_events.unshift({ id: ++eventId, agent_id, task_id: 1, kind, content }); state.recent_events.length = Math.min(state.recent_events.length, 20); };
+  const party = { "claude-opus": "attack", "claude-haiku": "defense", "local-scout": "scouting" };
+  const join = id => set(id, { task_id: 1, battle_role: party[id] });
+  const wake = id => set(id, { status: "working", form: "full_power" });
+  const sleep = id => set(id, { status: "asleep", form: "kid" });
+  const hp = v => state.bosses[0].hp = v;
+  const script = {
+    2: () => { set("claude-haiku", { status: "idle" }); state.progress = DEMO_XP[0]; },
+    3: () => { state.bosses = [{ task_id: 1, board: "avion-rd", title: "Fix the MIDI export", name: "Fix the MIDI export", difficulty: "high", state: "open", hp: 100,
+                                 party: { ...party } }, ...waiting]; },
+    4: () => { state.bosses[0].state = "in_battle"; Object.keys(party).forEach(join); },
+    5: () => wake("local-scout"),   // the gaps leave time to walk over from the dorms
+    11: () => ev("local-scout", "finding", "notes overlap at bar 4"),
+    12: () => { sleep("local-scout"); wake("claude-opus"); ev("claude-opus", "started", "claimed"); },
+    18: () => ev("claude-opus", "progress", "30%"),   // reports never lower HP; only the approval does
+    21: () => { state.bosses[0].state = "blocked"; ev("claude-opus", "error", "blocked"); },
+    26: () => { state.bosses[0].state = "in_battle"; ev("claude-opus", "help", "unblocked"); },
+    32: () => { state.bosses[0].state = "in_review"; ev("claude-opus", "done", "fixed export.py"); },
+    33: () => { sleep("claude-opus"); wake("claude-haiku"); },
+    38: () => { state.bosses[0].state = "in_battle"; ev("claude-haiku", "review", "rejected: bar 4 still drops"); },
+    39: () => { sleep("claude-haiku"); set("avion", { task_id: 1, battle_role: "attack" }); wake("avion"); },   // Avion steps in as team lead
+    43: () => { state.bosses[0].state = "in_review"; ev("avion", "done", "fixed for real"); },
+    45: () => { set("avion", { status: "idle", form: "kid" }); wake("claude-haiku"); },
+    50: () => { hp(0); ev("claude-haiku", "review", "approved: verified"); },
+    51: () => { state.progress = DEMO_XP[1]; state.bosses = [...waiting]; sleep("claude-haiku"); state.agents.forEach(a => Object.assign(a, { task_id: null, battle_role: null }));
+                set("claude-haiku", { status: "idle" }); },
+  };
+  setInterval(() => {
+    if (document.hidden || battles.scene || (touring() && tick > 3)) return;   // the story waits for cutscenes and the tour
+    tick = (tick % 58) + 1;
+    script[tick]?.();
+    syncState(lastState = structuredClone(state));
+  }, 1000);
+}
+
+params.get("demo") ? startDemo() : poll();
+if (!document.hidden) frameRequest = requestAnimationFrame(frame);
+</script>
+</body>
+</html>

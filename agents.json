@@ -1,0 +1,15 @@
+{
+  "workdir": "~/Developer",
+  "max_attempts": 3,
+  "agents": [
+    {"id": "claude-opus",  "provider": "claude", "model": "opus",       "tier": "lead",   "sprite": "vanguard"},
+    {"id": "claude-haiku", "provider": "claude", "model": "haiku",      "tier": "worker", "sprite": "warden"},
+    {"id": "local-scout",  "provider": "ollama", "model": "qwen2.5:3b", "tier": "scout",  "sprite": "lookout"}
+  ],
+  "routing": {
+    "high": {"lead": "claude-opus", "defense": "claude-haiku"},
+    "low":  {"lead": "claude-haiku"}
+  },
+  "scout": "local-scout",
+  "support": "claude-haiku"
+}

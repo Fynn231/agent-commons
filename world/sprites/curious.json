@@ -1,0 +1,43 @@
+{
+  "kid": {
+    "layers": [
+      "assets/minifolks-villagers/Outline/MiniVillagerWoman.png"
+    ],
+    "frame": [32, 32],
+    "anchor": [16, 32],
+    "scale": 3,
+    "faces": "right",
+    "animations": {
+      "idle": {"row": 0, "frames": 4, "fps": 5},
+      "walk": {"row": 1, "frames": 6, "fps": 9},
+      "sleep": {"row": 0, "frames": [0], "fps": 1, "rotate": -90}
+    }
+  },
+  "full_power": {
+    "layers": [
+      "assets/gandalfhardcore-characters/Back layers s/Backpack.png",
+      "assets/gandalfhardcore-characters/Character Asset Pack/Character skin colors/Female Skin1.png",
+      "assets/gandalfhardcore-characters/Character Asset Pack/Female Clothing/Boots.png",
+      "assets/gandalfhardcore-characters/43x Female Clothing/Long dress green.png",
+      "assets/gandalfhardcore-characters/43x Female Clothing/Green Bodice Long Sleeves.png",
+      "assets/gandalfhardcore-characters/Character Asset Pack/Female Hair/Female Hair2.png",
+      "assets/gandalfhardcore-characters/41x Hats/Female Hat/Female Hat3.png",
+      "assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Iron Sword.png"
+    ],
+    "frame": [80, 64],
+    "anchor": [40, 64],
+    "scale": 2,
+    "faces": "left",
+    "animations": {
+      "idle": {"row": 0, "frames": 5, "fps": 6},
+      "walk": {"row": 1, "frames": 8, "fps": 12},
+      "attack": {"row": 5, "frames": 6, "fps": 12, "loop": false},
+      "hurt": {"row": 6, "frames": [0, 1, 1, 0], "fps": 8, "loop": false},
+      "victory": {"row": 4, "frames": [0, 1, 2, 3, 0, 1, 2, 3], "fps": 7, "loop": false}
+    }
+  },
+  "outfits": [
+    {"level": 3, "name": "Diamond sword", "swap": {"assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Iron Sword.png": "assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Diamond Sword.png"}},
+    {"level": 5, "name": "Emerald cape", "swap": {"assets/gandalfhardcore-characters/Back layers s/Backpack.png": "assets/gandalfhardcore-characters/Back layers s/Cape green.png"}}
+  ]
+}
