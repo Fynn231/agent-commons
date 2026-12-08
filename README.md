@@ -3,7 +3,32 @@
 A small fantasy world that shows your AI agents at work. Tasks on your Hermes kanban boards are
 **bosses**, the agents working them are the **heroes**, and your main Hermes agent is the guild
 master, **Avion**. Claude Code and Codex sessions show up too. You can also give all your agents one
-problem and have them argue it out.
+problem and watch them argue it out around a table: see **The council** below.
+
+## The council: all your agents on one problem
+
+![The council room: four agents at a table, each with a speech bubble](docs/council-room.png)
+
+*Shown with the built-in drawings and made-up sample answers.*
+
+Type a problem in the bar under the map and press Return. The **council room** opens and your agents
+wake into full power and take a seat at the table.
+
+1. **Each thinks alone.** A speech bubble appears as each real answer arrives.
+2. **They read each other and push back,** changing their minds where they're persuaded.
+3. **One writes it up:** the plan, where they disagree, and next steps, shown under the room and saved
+   in `councils/`.
+
+Who joins: every agent you have installed, out of Claude Code (`claude`), ChatGPT (`codex`), Hermes
+(`hermes`) and each of its extra profiles. `Ask the Council.command` does the same in a Terminal.
+
+- **It costs usage:** about two answers per agent plus one, from your own plans or accounts. Paid
+  API keys in your environment (Anthropic, OpenAI) are not passed to Claude or Codex; Hermes uses
+  whatever provider you set it up with. A run usually takes a few minutes.
+- **Sign in first:** `claude auth login`, `codex login`, and Hermes's own setup.
+- **Talk only:** Claude and Hermes get no tools. Codex can't be stripped of all of them, so it runs
+  read-only with commands, apps and browser off. They can't open your files.
+- Anyone who can't answer is listed as missing.
 
 ## What you need
 - A Mac (the double-click launchers are macOS; the Python commands are untested elsewhere).
@@ -25,20 +50,7 @@ Then open http://localhost:8765. Try http://localhost:8765/?demo=1 to see a scri
 | See how far each quest is | **Quests**: Waiting, Working, Review, Done (red when blocked) |
 | See XP, levels and trophies | **Guild** |
 | Replay a fight | click its boss, then **Watch its fight** |
-| Ask all your agents something | type in the bar under the map and press Return |
-
-## The council
-The bar (or `Ask the Council.command`) asks every agent you have: Claude Code (`claude`), ChatGPT
-(`codex`), Hermes (`hermes`) and each of its extra profiles. They answer alone, read each other,
-and one writes up the plan and the disagreements, saved in `councils/`.
-
-- **It costs usage:** about two answers per agent plus one, from your own plans or accounts. Paid
-  API keys in your environment (Anthropic, OpenAI) are not passed to Claude or Codex; Hermes uses
-  whatever provider you set it up with.
-- **Sign in first:** `claude auth login`, `codex login`, and Hermes's own setup.
-- **Talk only:** Claude and Hermes get no tools. Codex can't be stripped of all of them, so it runs
-  read-only with commands, apps and browser off. They can't open your files.
-- Anyone who can't answer is listed as missing.
+| Ask all your agents something | type in the bar under the map and press Return (see **The council**) |
 
 ## What it reads, and what it writes
 - Reads, read-only: Hermes boards, and chat titles, models and times from `~/.hermes`; session names,

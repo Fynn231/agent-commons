@@ -1,6 +1,6 @@
 "use strict";
-// The ask bar: type a problem, the council (commons/council.py) talks it through, and the answer
-// opens here. Only on this Mac: the server doesn't offer it anywhere else, so the bar stays hidden.
+// The ask bar: type a problem, the council (commons/council.py) talks it through, and its room
+// (council_room.js) opens here with the answer below. Only on this Mac: the server doesn't offer it anywhere else, so the bar stays hidden.
 
 (() => {
   // The note is Markdown. Only its headings and paragraphs are used, always as plain text.
@@ -19,19 +19,40 @@
   const offer = yes => { if (form.hidden === yes) { form.hidden = !yes; dispatchEvent(new Event("resize")); } };   // the map makes room
   const node = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 
+  // The dialog: the room on top, and under it what they've decided (or who has answered so far).
+  const canvas = Object.assign(document.createElement("canvas"), { width: CouncilRoom.W * 2, height: CouncilRoom.H * 2, className: "room" });
+  const heading = Object.assign(node("h2", "The council"), { id: "council-title" }), body = document.createElement("div");
+  const close = node("button", "Close"), buttons = Object.assign(document.createElement("form"), { method: "dialog" });
+  buttons.append(close);
+  dialog.append(heading, canvas, body, buttons);
+  canvas.setAttribute("role", "img");
+  const g = canvas.getContext("2d");
+  let openedAt = 0, frameId = 0;
+
+  const looks = name => {
+    const agent = { id: CouncilRoom.profileOf(name), profile: CouncilRoom.profileOf(name) }, character = who(agent);
+    return { forms: formsOf(agent), accent: character.accent || "#9aa6ff" };
+  };
+  function paint(now) {
+    cancelAnimationFrame(frameId);
+    if (!dialog.open) return;
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
+    if (state.seats?.length) CouncilRoom.draw(g, state, (now - openedAt) / 1000, looks, calm());
+    frameId = requestAnimationFrame(paint);
+  }
+
   function render() {
     send.disabled = state.running;
     answerButton.hidden = !state.running && !state.note && !state.lines.length;
-    answerButton.textContent = state.running ? "Thinking…" : "Answer";
+    answerButton.textContent = state.running ? "In session…" : "Answer";
     const next = JSON.stringify(state);
     if (!dialog.open || next === shown) return;
     shown = next;
-    const close = node("button", state.running ? "Close (they keep going)" : "Close"), buttons = document.createElement("form");
-    buttons.method = "dialog"; buttons.append(close);
-    const body = state.note ? blocks(state.note) : [["h2", "The council is talking"], ["p", "This takes about a minute."], ...state.lines.map(line => ["p", line.trim()])];
-    const parts = body.map(([tag, text]) => node(tag, text));
-    parts[0] && (parts[0].id = "council-title");
-    dialog.replaceChildren(...parts, buttons);
+    close.textContent = state.running ? "Close (they keep going)" : "Close";
+    canvas.hidden = !state.seats?.length;
+    canvas.setAttribute("aria-label", `${CouncilRoom.title(state.round, state.running)}. ${(state.seats || []).map(m => `${m.name}: ${m.state}`).join(", ")}`);
+    const lines = state.note ? blocks(state.note) : [["p", "This takes a few minutes at most."], ...state.lines.map(line => ["p", line.trim()])];
+    body.replaceChildren(...lines.map(([tag, text]) => node(tag, text)));
   }
 
   async function check(options) {
@@ -51,7 +72,11 @@
     }
   }
 
-  const open = () => { shown = ""; if (!dialog.open) dialog.showModal(); render(); };
+  const open = () => {
+    shown = "";
+    if (!dialog.open) { dialog.showModal(); openedAt = performance.now(); }
+    render(); dialog.scrollTop = 0; paint(performance.now());
+  };
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
     const problem = box.value.trim();

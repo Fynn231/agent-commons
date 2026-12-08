@@ -52,12 +52,14 @@
   #ask { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: flex; gap: 6px; align-items: center; font: 13px system-ui; }
   #ask textarea { flex: 1; min-width: 0; resize: none; max-height: 30vh; padding: .5em .9em; border-radius: 1.2em; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--button-line); }
   #ask[hidden] { display: none; }
-  #council { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 22px 26px; border-radius: 14px;
+  #council { width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 22px 26px; border-radius: 14px;
              font: 14px/1.5 system-ui; color: var(--text); background: var(--panel); border: 2px solid var(--line); }
   #council::backdrop { background: var(--dim); }
   #council h2 { margin: 0 0 8px; font-size: 22px; color: var(--heading); } #council h3 { margin: 18px 0 6px; font-size: 15px; color: var(--accent); }
   #council h4 { margin: 12px 0 4px; font-size: 14px; } #council p { margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
   #council form { margin-top: 18px; text-align: right; }
+  #council .room { display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 14px; }
+  #council .room[hidden] { display: none; }
   #book { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 22px 26px; border-radius: 14px;
           font: 14px system-ui; color: var(--text); background: var(--panel); border: 2px solid var(--line); }
   #book::backdrop { background: var(--dim); }
@@ -103,6 +105,7 @@
 <script src="panels.js"></script>
 <script src="tour.js"></script>
 <script src="sounds.js"></script>
+<script src="council_room.js"></script>
 <script src="council.js"></script>
 <script>
 "use strict";

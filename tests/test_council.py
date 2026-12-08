@@ -97,7 +97,7 @@ class CouncilTest(unittest.TestCase):
     def test_the_games_desk_runs_one_council_at_a_time(self):
         go, done = threading.Event(), threading.Event()
 
-        def runner(problem, say):
+        def runner(problem, say, on):
             say("Round 1")
             go.wait(5)
             return f"note on {problem}", Path("x")
@@ -110,7 +110,22 @@ class CouncilTest(unittest.TestCase):
             if not desk.status()["running"]:
                 break
             done.wait(.01)
-        self.assertEqual(desk.status(), {"running": False, "lines": ["Round 1"], "note": "note on a"})
+        self.assertEqual(desk.status(), {"running": False, "lines": ["Round 1"], "note": "note on a", "round": 0, "seats": []})
+
+    def test_the_room_hears_who_is_thinking_speaking_and_missing(self):
+        desk, seen = council.Desk(), []
+
+        def on(*event):
+            desk._on(*event)
+            seen.append((desk.status()["round"], {s["name"]: s["state"] for s in desk.status()["seats"]}))
+
+        fake = Fake(broken=["Curious"])
+        council.hold("Plan", Path("."), asker=fake, say=lambda line: None, members=EVERYONE, on=on)
+        self.assertEqual(seen[0], (1, dict.fromkeys(EVERYONE, "thinking")))
+        self.assertIn((3, {"Claude": "writing", "ChatGPT": "spoke", "Avion": "spoke", "Curious": "missing"}), seen)
+        seats = {s["name"]: s for s in desk.status()["seats"]}
+        self.assertTrue(seats["Claude"]["text"].startswith("Claude says"))   # not replaced by the verdict
+        self.assertEqual((seats["Claude"]["state"], seats["Curious"]["text"]), ("spoke", ""))
 
     def test_a_pasted_problem_ends_at_an_empty_line(self):
         lines = iter(["", "First line", "second line", "", "ignored"])
