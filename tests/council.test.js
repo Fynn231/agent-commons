@@ -1,7 +1,17 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { blocks } = require("../world/council.js");
+const { blocks, taskFrom } = require("../world/council.js");
+
+test("a verdict becomes a task for one agent; no verdict, no task", () => {
+  const note = "# Council, 2026-12-09 22:58\n\n## The problem\n\nFix the login\n\n## Verdict (written by Claude)\n\nUse one session store.\n\n## After reading each other\n\n### Claude\n\nyes\n\n## First answers\n\n### Claude\n\nhm";
+  const task = taskFrom(note);
+  assert.match(task, /## The problem\n\nFix the login\n\n## The council's plan\n\nUse one session store\.\n\nBefore you start/);
+  assert.doesNotMatch(task, /After reading|First answers|hm/);
+  assert.equal(taskFrom("# Council\n\n## The problem\n\nX\n\n## Verdict\n\nNobody could write it up. The answers are below.\n"), null);
+  assert.equal(taskFrom("# Council\n\n## The problem\n\nX\n\nOnly Claude answered, so nothing was debated.\n"), null);
+  assert.equal(taskFrom(null), null);
+});
 
 test("a council note becomes headings and plain paragraphs", () => {
   assert.deepEqual(blocks("# Council\n\n## The plan\n\n- **Do** <b>this</b>\n### Claude"),

@@ -197,6 +197,38 @@ def run(problem: str, say=print, on=_quiet) -> tuple[str, Path]:
     return note, path
 
 
+def _problem_of(note: str) -> str:
+    """The problem as it was asked, from a saved note."""
+    start = note.find("## The problem\n")
+    if start < 0:
+        return ""
+    text = note[start + len("## The problem\n"):]
+    ends = [i for i in (text.find("\n## Missing\n"), text.find("\n## Verdict"), text.find("\nOnly "),
+                        text.find("\nNobody answered")) if i >= 0]
+    return text[:min(ends)].strip() if ends else text.strip()
+
+
+def past(limit: int = 50, folder: Path | None = None) -> list[dict]:
+    """Saved councils, newest first: their id (the file name), when, and the problem's first words."""
+    folder = folder or NOTES
+    found = []
+    for path in sorted(folder.glob("*.md"), reverse=True)[:limit]:
+        note = path.read_text(encoding="utf-8", errors="replace")
+        first = note.split("\n", 1)[0].removeprefix("# Council, ").strip()
+        problem = " ".join(_problem_of(note).split())
+        found.append({"id": path.stem, "when": first or path.stem,
+                      "problem": problem[:160] + ("…" if len(problem) > 160 else "")})
+    return found
+
+
+def past_note(note_id: str, folder: Path | None = None) -> str | None:
+    """One saved council by its id. Only names that are really in the folder, so no other file is reachable."""
+    folder = folder or NOTES
+    by_id = {path.stem: path for path in folder.glob("*.md")} if folder.is_dir() else {}
+    path = by_id.get(note_id)
+    return path.read_text(encoding="utf-8", errors="replace") if path else None
+
+
 class Desk:
     """The game's council: one at a time, in the background, with its progress to show: which
     round it's in, and for each member what they're doing and the start of what they last said."""

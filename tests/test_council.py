@@ -26,6 +26,24 @@ def hold(asker):
     return council.hold("Plan the week", Path("."), asker=asker, say=lambda line: None, members=EVERYONE)
 
 
+class PastTest(unittest.TestCase):
+    def test_saved_councils_are_listed_newest_first_and_only_they_can_be_read(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp, "councils")
+            self.assertEqual(council.past(folder=folder), [])
+            folder.mkdir()
+            Path(temp, "secret.md").write_text("not a council")
+            (folder / "2026-12-08 010000.md").write_text("# Council, 2026-12-08 01:00\n\n## The problem\n\nPlan\nthe week\n\n## Verdict\n\nRest.\n")
+            (folder / "2026-12-09 010000.md").write_text("# Council, 2026-12-09 01:00\n\n## The problem\n\n" + "x" * 200 + "\n\nOnly Claude answered.\n")
+            listed = council.past(folder=folder)
+            self.assertEqual([c["id"] for c in listed], ["2026-12-09 010000", "2026-12-08 010000"])
+            self.assertEqual(listed[1], {"id": "2026-12-08 010000", "when": "2026-12-08 01:00", "problem": "Plan the week"})
+            self.assertEqual(len(listed[0]["problem"]), 161)
+            self.assertIn("Rest.", council.past_note("2026-12-08 010000", folder=folder))
+            for bad in ("../secret", "secret", "2026-12-08 010000.md", "", "/etc/hosts"):
+                self.assertIsNone(council.past_note(bad, folder=folder), bad)
+
+
 class CouncilTest(unittest.TestCase):
     def test_everyone_answers_then_reads_the_others_then_one_writes_up(self):
         fake = Fake()

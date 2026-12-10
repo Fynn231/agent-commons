@@ -184,6 +184,13 @@ class WorldServer(unittest.TestCase):
         self.assertEqual(post({}), 409)                                  # one at a time
         self.assertEqual(self.get("/council", local)[0], 200)
         self.assertEqual(self.get("/council", "my-mac")[0], 404)
+        with tempfile.TemporaryDirectory() as temp, mock.patch("commons.council.NOTES", Path(temp)):
+            Path(temp, "2026-12-09 010000.md").write_text("# Council, 2026-12-09 01:00\n\n## The problem\n\nHi\n")
+            self.assertEqual(self.get("/councils", local)[0], 200)
+            self.assertEqual(self.get("/councils/2026-12-09%20010000", local)[0], 200)
+            self.assertEqual(self.get("/councils/..%2fsecret", local)[0], 404)
+            self.assertEqual(self.get("/councils", "my-mac")[0], 404)                 # a phone can't read them
+            self.assertEqual(self.get("/councils/2026-12-09%20010000", "my-mac")[0], 404)
 
     def test_never_serves_anything_outside_world(self):
         for path in ("/../agents.json", "/%2e%2e/agents.json", "/assets/..%2f..%2fagents.json",

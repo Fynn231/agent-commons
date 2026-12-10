@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from urllib.request import urlopen
 
-from commons.council import Desk
+from commons.council import Desk, past, past_note
 from commons.dispatcher import CommonsConfig, Dispatcher, claude_code_launcher
 from commons.hermes_boards import hermes_world_state
 from commons.hermes_sessions import add_sessions, read_sessions
@@ -82,6 +82,19 @@ def make_world_server(read_state, port: int, extra_hosts: tuple[str, ...] = (), 
                     self.send_error(404)
                     return
                 self._send("application/json", json.dumps(desk.status()).encode())
+                return
+            if route == "/councils" or route.startswith("/councils/"):   # saved councils, also only here
+                if not desk or not self._on_this_mac():
+                    self.send_error(404)
+                    return
+                if route == "/councils":
+                    self._send("application/json", json.dumps(past()).encode())
+                    return
+                note = past_note(unquote(route.removeprefix("/councils/")))
+                if note is None:
+                    self.send_error(404)
+                    return
+                self._send("application/json", json.dumps({"note": note}).encode())
                 return
             if route == "/state":
                 self._send("application/json", json.dumps(read_state()).encode())

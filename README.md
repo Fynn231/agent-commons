@@ -19,6 +19,10 @@ wake into full power and take a seat at the table.
 3. **One writes it up:** the plan, where they disagree, and next steps, shown under the room and saved
    in `councils/`.
 
+**Past councils** (beside the bar) lists every saved council to read again. To get a plan done, press
+**Copy as a task** and paste it into one agent (Claude Code, Codex or Hermes) in the project's
+folder: that agent does the work, since the council itself only talks.
+
 Who joins: every agent you have installed, out of Claude Code (`claude`), ChatGPT (`codex`), Hermes
 (`hermes`) and each of its extra profiles. `Ask the Council.command` does the same in a Terminal.
 
@@ -54,6 +58,7 @@ Then open http://localhost:8765. Try http://localhost:8765/?demo=1 to see a scri
 | See XP, levels and trophies | **Guild** |
 | Replay a fight | click its boss, then **Watch its fight** |
 | Ask all your agents something | type in the bar under the map and press Return (see **The council**) |
+| Read an old council, or hand its plan to one agent | **Past councils**, then **Copy as a task** |
 
 ## What it reads, and what it writes
 - Reads, read-only: Hermes boards, and chat titles, models and times from `~/.hermes`; session names,
