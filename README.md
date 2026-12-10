@@ -30,6 +30,9 @@ Who joins: every agent you have installed, out of Claude Code (`claude`), ChatGP
   read-only with commands, apps and browser off. They can't open your files.
 - Anyone who can't answer is listed as missing.
 
+**Try the demo:** https://fynn231.github.io/agent-commons/ (a scripted fight with the plain built-in
+drawings; the real game runs on your own Mac).
+
 ## What you need
 - A Mac (the double-click launchers are macOS; the Python commands are untested elsewhere).
 - Python 3.9 or newer. Nothing to install to watch.
