@@ -8,7 +8,7 @@ const M = require("../world/map.js");
 
 test("the tour covers everything a newcomer needs", () => {
   const all = T.STEPS.map(s => `${s.title} ${s.text.join(" ")}`).join(" ");
-  for (const word of ["Guild Hall", "Avion", "boss is a task", "roles", "shield", "battle scene", "XP", "Click any hero or boss", "Help"]) assert.ok(all.includes(word), word);
+  for (const word of ["Guild Hall", "Avion", "boss is a project", "estimate", "roles", "shield", "battle scene", "XP", "Click any hero or boss", "Help"]) assert.ok(all.includes(word), word);
   for (const { target } of T.STEPS) assert.ok(!target || target in M.ROOMS || ["boss", "blocked", "legend", "guild", "bar"].includes(target), target);
   assert.equal(T.STEPS.filter(s => s.example).length, 1);
 });

@@ -35,9 +35,9 @@ test("a boss panel shows the real task", () => {
 test("a hero panel shows the current task and how many more there are", () => {
   const tasks = [{ task_id: 1, title: "One" }, { task_id: 2, title: "Two" }], level = { level: 2, into: 50, needed: 200 };
   const busy = facts(P.heroPanel({ status: "blocked", task_id: 2 }, { name: "Curious", level, tasks }, NOW));
-  assert.deepEqual(busy, { Status: "Blocked", Level: "2 (50 of 200 XP)", "Current task": "Two", "Other open tasks": "1" });
+  assert.deepEqual(busy, { Status: "Blocked", Level: "2 (50 of 200 XP)", "Working on": "Two", "Other open tasks": "1" });
   const resting = facts(P.heroPanel({ status: "asleep", task_id: null }, { name: "A", level: null, tasks: [] }, NOW));
-  assert.deepEqual(resting, { Status: "Resting", "Current task": "None" });
+  assert.deepEqual(resting, { Status: "Resting", "Working on": "Nothing" });
 });
 
 test("a hero panel lists chat sessions", () => {
@@ -77,4 +77,20 @@ test("an outside agent's panel shows sessions, models, today's output and plan l
   assert.deepEqual(panel.log, [["Paint the sign", "Working", "sign · Sonnet 5.5 · 212k context"], ["song", "Idle", "gpt-test"]]);
   assert.equal(P.workingOn(hero), "Paint the sign");
   assert.equal(P.workingOn({ status: "idle", sessions: [] }), "");
+});
+
+test("a project boss shows its estimate and its tasks; the quest list opens the project", () => {
+  const project = { task_id: "careeros", kind: "project", board: "careeros", title: "CareerOS", estimate: 40, done: 1, open: 2,
+    hermes_status: "running", state: "in_battle", difficulty: "low", party: { claude: "attack" },
+    tasks: [{ task_id: "careeros/t1", title: "Resume", hermes_status: "running", state: "in_battle", started: true, estimate: 35 },
+            { task_id: "careeros/t2", title: "Tracker", hermes_status: "ready", state: "open", started: false, estimate: 0 }] };
+  const panel = P.bossPanel(project, id => id, 0);
+  assert.equal(panel.meter.value, 40);
+  assert.match(panel.meter.label, /About 40% done \(an estimate/);
+  assert.deepEqual(panel.log, [["Resume", "Working, counts as 35%"], ["Tracker", "Waiting, counts as 0%"]]);
+  const [group] = P.questList([project], [{ slug: "careeros", name: "CareerOS", done: 1, total: 3 }], "");
+  assert.deepEqual(group.tasks.map(t => [t.project, t.title]), [["careeros", "Resume"], ["careeros", "Tracker"]]);
+  const goal = P.bossPanel({ kind: "goal", title: "35 applications today", count: 4, target: 35, period: "day", source: "Pipeline Records.json", as_of: "2026-10-15" }, id => id, 0);
+  assert.equal(goal.meter.label, "4 of 35 today");
+  assert.deepEqual(goal.facts[1], ["Counted from", "Pipeline Records.json, last updated 2026-10-15"]);
 });

@@ -35,7 +35,7 @@ const Panels = (() => {
   // How far a quest has got: the stage Hermes says it's at, never a guessed percentage.
   const STAGES = ["Waiting", "Working", "Review", "Done"];
   function stageOf(boss) {
-    const status = boss.hermes_status || boss.state, started = (boss.history || []).some(e => e.kind === "started");
+    const status = boss.hermes_status || boss.state, started = boss.started ?? (boss.history || []).some(e => e.kind === "started");
     const blocked = status === "blocked";
     const step = status === "running" || status === "in_battle" || (blocked && started) ? 2 : status === "review" || status === "in_review" ? 3 : 1;
     const label = blocked ? (started ? "Blocked partway" : "Blocked before starting") : boss.stale ? "Working, but silent" : STAGES[step - 1];
@@ -43,8 +43,30 @@ const Panels = (() => {
   }
 
   // Panels are data first: { title, subtitle, facts: [[name, value]], log: [[what, when]] }.
+  // meter: { value, max, label } for a progress bar.
   function bossPanel(boss, nameOf, now) {
     const heroes = Object.keys(boss.party || {}).map(nameOf);
+    if (boss.kind === "project") return {
+      title: boss.title, subtitle: "Project: one of Avion's boards",
+      meter: { value: boss.estimate, max: 100, label: `About ${boss.estimate}% done (an estimate from where each task is)` },
+      facts: [
+        ["Tasks", `${boss.done} done, ${boss.open} open`],
+        ["Status", statusText(boss.hermes_status || boss.state) + (boss.stale ? ", but no heartbeat" : "")],
+        ["Heroes", heroes.join(", ") || "Nobody yet"],
+        ["Difficulty", plain(boss.difficulty)],
+      ],
+      logTitle: "Open tasks",
+      log: (boss.tasks || []).map(t => [t.title, `${stageOf(t).label}, counts as ${t.estimate}%`]),
+    };
+    if (boss.kind === "goal") return {
+      title: boss.title, subtitle: "Goal",
+      meter: { value: boss.count || 0, max: boss.target, label: boss.count === null ? "Couldn't read the records" : `${boss.count} of ${boss.target} ${boss.period === "day" ? "today" : "so far"}` },
+      facts: [
+        ["Resets", boss.period === "day" ? "At midnight" : plain(boss.period)],
+        ["Counted from", `${boss.source}${boss.as_of ? `, last updated ${boss.as_of}` : ""}`],
+      ],
+      log: [],
+    };
     return {
       title: boss.title || boss.name, subtitle: boss.boardName || "",
       stage: stageOf(boss),
@@ -66,7 +88,7 @@ const Panels = (() => {
       facts: [
         ["Status", statusText(hero.status)],
         ...(level ? [["Level", `${level.level} (${level.into} of ${level.needed} XP)`]] : []),
-        ["Current task", current ? current.title || current.name : "None"],
+        ["Working on", current ? current.title || current.name : "Nothing"],
         ...(others ? [[current ? "Other open tasks" : "Open tasks", String(others)]] : []),
         ...(hero.sessions || []).map(s => [s.status === "working" ? "Chat, working" : "Chat, idle", `${s.name} (${modelName(s.model)}, ${when(s.at, now)})`]),
       ],
@@ -106,7 +128,9 @@ const Panels = (() => {
 
   // The quest list: boards in order, each with its open tasks.
   function questList(bosses, boards, filter) {
-    const groups = boards.filter(b => !filter || b.slug === filter).map(b => ({ name: b.name, done: b.done, total: b.total, tasks: bosses.filter(x => x.board === b.slug) }));
+    // A project boss lists its own tasks; each points back to its project.
+    const tasksOf = x => x.kind === "project" ? (x.tasks || []).map(t => ({ ...t, project: x.task_id })) : [x];
+    const groups = boards.filter(b => !filter || b.slug === filter).map(b => ({ name: b.name, done: b.done, total: b.total, tasks: bosses.filter(x => x.board === b.slug).flatMap(tasksOf) }));
     const loose = filter ? [] : bosses.filter(x => !boards.some(b => b.slug === x.board));
     return loose.length ? [...groups, { name: "Other", tasks: loose }] : groups;
   }

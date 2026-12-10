@@ -246,7 +246,8 @@ function syncState(state) {
   const before = knownBosses;   // a completed task has already left the feed when its event arrives
   knownBosses = new Map(state.bosses.map(b => {
     const region = WorldMap.regionOf(b.board, regions);
-    return [b.task_id, { ...b, region, boardName: boardNames.get(b.board), look: Bosses.lookFor(region, WorldMap.ROOMS[region].board, b.board, hash(String(b.board))) }];
+    const plate = b.kind === "project" ? `about ${b.estimate}% done` : b.kind === "goal" ? `${b.count ?? "?"} of ${b.target}` : boardNames.get(b.board);
+    return [b.task_id, { ...b, region, boardName: plate, look: Bosses.lookFor(region, WorldMap.ROOMS[region].board, b.board, hash(String(b.board))) }];
   }));
   hiddenBosses = hidden; openBosses = open.size;
   for (const b of state.bosses) {
@@ -758,7 +759,7 @@ function closePanel() {
 function panelContent() {
   const { kind, id } = panelView, name = key => nameOf(heroOf(key));
   if (kind === "quests") return { title: boardFilter ? "Quests on this board" : "Open quests", subtitle: "Avion's open tasks. Pick one for its details.", facts: [], log: [],
-    groups: Panels.questList([...knownBosses.values()], allBoards, boardFilter).map(g => ({ name: g.name, tasks: g.tasks.map(b => [b.task_id, b.title || b.name, Panels.stageOf(b)]) , done: g.done, total: g.total })) };
+    groups: Panels.questList([...knownBosses.values()], allBoards, boardFilter).map(g => ({ name: g.name, tasks: g.tasks.map(b => [b.project || b.task_id, b.title || b.name, Panels.stageOf(b)]) , done: g.done, total: g.total })) };
   if (kind === "boss") {
     const boss = knownBosses.get(id);
     return boss ? Panels.bossPanel(boss, name, seconds()) : { title: "Quest closed", subtitle: "This task isn't open any more.", facts: [], log: [] };
@@ -782,7 +783,7 @@ function renderPanel() {
   const focused = panel.contains(document.activeElement) ? [...panel.querySelectorAll("button")].indexOf(document.activeElement) : -1, { scrollTop } = panel;
   const { kind, id } = panelView, boss = kind === "boss" && knownBosses.get(id), current = kind === "hero" && knownBosses.get(agents.get(id).task_id);
   const toBoss = key => () => openPanel({ kind: "boss", id: key }, panel.classList.contains("left"));
-  const actions = [boss && button("Watch its fight", () => Battles.watch(battles, knownBosses.get(id), partyOf(boss))),
+  const actions = [boss && boss.kind !== "goal" && button("Watch its fight", () => Battles.watch(battles, knownBosses.get(id), partyOf(boss))),
                    current && button("See the task", toBoss(current.task_id)),
                    kind === "boss" && button("All quests", () => openPanel({ kind: "quests" }, panel.classList.contains("left")))].filter(Boolean);
   const facts = el("dl", "", ...content.facts.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
@@ -791,7 +792,9 @@ function renderPanel() {
     ...(g.total ? [Object.assign(el("div", `${g.done} of ${g.total} quests done`), { className: "sub" }), Object.assign(el("progress"), { max: g.total, value: g.done })] : []),
     el("ul", "", ...g.tasks.map(([key, title, stage]) => { const b = button(title, toBoss(key), "task"); b.append(stageBar(stage)); return el("li", "", b); }))]);
   panel.replaceChildren(Object.assign(button("✕", closePanel, "close"), { ariaLabel: "Close" }), el("h2", content.title), Object.assign(el("div", content.subtitle), { className: "sub" }),
-    ...(content.stage ? [stageBar(content.stage)] : []), ...(content.facts.length ? [facts] : []), ...(actions.length ? [Object.assign(el("div", "", ...actions), { className: "actions" })] : []),
+    ...(content.stage ? [stageBar(content.stage)] : []),
+    ...(content.meter ? [Object.assign(el("progress"), { max: content.meter.max, value: content.meter.value }), Object.assign(el("div", content.meter.label), { className: "sub" })] : []),
+    ...(content.facts.length ? [facts] : []), ...(actions.length ? [Object.assign(el("div", "", ...actions), { className: "actions" })] : []),
     ...(log.length ? [el("h3", content.logTitle || "Recent activity"), el("ul", "", ...log)] : []), ...groups);
   panel.scrollTop = scrollTop;
   if (focused >= 0) panel.querySelectorAll("button")[focused]?.focus({ preventScroll: true });

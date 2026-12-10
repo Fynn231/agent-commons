@@ -97,7 +97,7 @@ const Battles = (() => {
   const progress = s => s.phase === "intro" ? 0 : s.phase === "outro" ? 1 : Math.min(1, s.t / SECONDS[beatAt(s).type]);
   const STRUCK = .42;   // how far into a beat the blow lands
 
-  // HP in the scene: whatever it was, until a finisher lands.
+  // HP in the scene: whatever it is now (a project's HP is an estimate that moves on its own), until a finisher lands.
   function hpAt(s) {
     const start = s.boss.hp > 0 ? s.boss.hp : 100;
     return beatAt(s).type === "finisher" ? start * (1 - Math.max(0, Math.min(1, (progress(s) - STRUCK) / .15))) : start;
@@ -123,7 +123,8 @@ const Battles = (() => {
   function caption(beat, hero, boss) {
     switch (beat.type) {
       case "claim": return [`${hero} takes on the quest!`, "The task was claimed."];
-      case "attack": return [`${hero} strikes!`, "The worker reported in. HP only drops when the task is completed."];
+      case "attack": return beat.content === "task_completed" ? [`${hero} completes a task!`, "One of the project's tasks is done. The boss loses HP."]
+        : [`${hero} strikes!`, "The worker reported in."];
       case "finisher": return [`${hero} lands the finishing blow!`, "Completed. The boss is defeated."];
       case "counter": return ["The boss strikes back!", SETBACKS[beat.content] || (beat.content.startsWith("rejected") ? "The review was rejected." : "The worker hit an error.")];
       case "shield": return ["The boss raises its shield.", "The task was blocked before anyone started on it."];

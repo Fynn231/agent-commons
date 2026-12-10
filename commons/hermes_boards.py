@@ -14,8 +14,9 @@ Mapping (Hermes -> game):
                          boss's own history for replaying its fight
 
 Honesty rule: Hermes records no progress percentage, and a worker_result is the worker's own
-report. So boss HP stays full until a task is actually `completed`; attacks animate but only
-verified completion lands damage. Bosses are never invented from self-reports.
+report. So a task boss's HP stays full until it is actually `completed`. The game shows projects, not
+tasks: commons/projects.py turns these into one boss per board, whose HP is an estimate from each
+task's stage, labelled as such. Bosses are never invented from self-reports.
 
 Two more honest signals:
   difficulty  -> how often the task has really been blocked, crashed or given up on, not a guess

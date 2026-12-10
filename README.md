@@ -54,6 +54,8 @@ Then open http://localhost:8765. Try http://localhost:8765/?demo=1 to see a scri
 | To | Do this |
 |---|---|
 | See details | click a hero or a boss |
+| See how far a project is | each Hermes board is one boss; its HP is an estimate from where its tasks stand (waiting 0%, working 35%, review 75%, done 100%) |
+| Add goals as bosses | optional `goals.json`; see `commons/projects.py` (e.g. a daily count read from a file) |
 | See how far each quest is | **Quests**: Waiting, Working, Review, Done (red when blocked) |
 | See XP, levels and trophies | **Guild** |
 | Replay a fight | click its boss, then **Watch its fight** |

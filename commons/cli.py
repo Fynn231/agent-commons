@@ -22,6 +22,7 @@ from urllib.request import urlopen
 from commons.council import Desk, past, past_note
 from commons.dispatcher import CommonsConfig, Dispatcher, claude_code_launcher
 from commons.hermes_boards import hermes_world_state
+from commons.projects import add_goals, to_projects
 from commons.hermes_sessions import add_sessions, read_sessions
 from commons.outside_agents import OutsideAgents
 from commons.progress import DEFAULT_PATH, Ledger
@@ -220,7 +221,7 @@ def main() -> None:
                 parser.error("--progress-db can't be inside Claude's or Codex's folder: this project never writes there")
             ledger = Ledger(progress_db)
             def read_state() -> dict:
-                state = hermes_world_state(args.hermes_home, ledger)
+                state = add_goals(to_projects(hermes_world_state(args.hermes_home, ledger)))   # projects and goals are the bosses
                 add_sessions(state, read_sessions(args.hermes_home))
                 state["agents"] += outside.read()
                 return state
