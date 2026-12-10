@@ -45,6 +45,8 @@
   #bar button, #bar select, #panel button, #book button, #tour button, #ask button, #council button { padding: .25em .8em; border-radius: 1em; font: inherit; cursor: pointer; white-space: nowrap;
                 color: var(--button-text); background: var(--button); border: 1px solid var(--button-line); }
   :is(#cutscenes, #sound)[aria-pressed="false"] { opacity: .75; text-decoration: line-through; }
+  #turn { display: none; position: fixed; left: 0; right: 0; bottom: 18vh; margin: 0; text-align: center; font: 14px system-ui; color: var(--muted); pointer-events: none; }
+  @media (pointer: coarse) and (orientation: portrait) { #turn { display: block; } }
   #news { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; text-align: center;
           font: bold 18px system-ui; color: var(--heading); background: var(--panel); border: 2px solid var(--line); pointer-events: none; }
   #news:empty { display: none; }
@@ -91,6 +93,7 @@
   <button type="button" id="answer" hidden></button>
 </form>
 <dialog id="council" aria-labelledby="council-title"></dialog>
+<p id="turn">Turn your phone sideways for a bigger view.</p>
 <div id="news" role="status"></div>
 <aside id="panel" aria-label="Details" hidden></aside>
 <div id="spotlight" hidden></div>

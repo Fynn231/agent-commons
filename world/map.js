@@ -147,6 +147,7 @@ const WorldMap = (() => {
 
   async function load(loadImage) {
     const files = [...new Set([...Object.values(ART), ...Object.values(BACKDROPS).flat()])];
+    await loadImage(files[0]);   // the art is optional: ask for one file first, not dozens that aren't there
     const images = new Map(await Promise.all(files.map(async f => [f, await loadImage(f)])));
     return f => images.get(ART[f] || f);
   }
