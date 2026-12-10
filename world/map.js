@@ -151,6 +151,22 @@ const WorldMap = (() => {
     return f => images.get(ART[f] || f);
   }
 
+  // Without the full art pack: Kenney's Pixel Platformer skies (CC0) behind the outdoor rooms.
+  // The sheet has 24-pixel tiles: columns [first, second] of one sky, rows sky, hills, ground.
+  const LITE = "assets/kenney-pixel-platformer/tilemap-backgrounds_packed.png";
+  const LITE_SKY = { frost: [0, 1], arena: [2, 3], amber: [4, 5], vale: [6, 7] };
+  const loadLite = loadImage => loadImage(LITE);
+  function paintLite(g, sky, look, id, x, y, w, h) {
+    const cols = LITE_SKY[id], size = 72, top = y + h - size * 3;
+    if (!cols) return;
+    for (let row = 0; row < 3; row++) for (let i = 0, tx = x; tx < x + w; i++, tx += size) {
+      if (top + row * size + size < y) continue;
+      g.drawImage(sky, cols[i % 2] * 24, row * 24, 24, 24, tx, top + row * size, size, size);
+    }
+    if (top > y) { g.fillStyle = "#cde9f1"; g.fillRect(x, y, w, top - y); }
+    g.fillStyle = look.backdrop; g.fillRect(x, y, w, h);
+  }
+
   // Shades everything painted so far with the theme's light.
   function grade(g, look) {
     g.save();
@@ -172,7 +188,7 @@ const WorldMap = (() => {
   }
 
   // `look` is a theme's `world` colors. Paints every still part of the map. Without art (get = null) the rooms are plain colors.
-  function paint(g, get, look) {
+  function paint(g, get, look, sky = null) {
     g.imageSmoothingEnabled = false;
     g.fillStyle = look.rock; g.fillRect(0, 0, W, H);
     g.fillStyle = look.glint;   // facets in the rock
@@ -186,6 +202,7 @@ const WorldMap = (() => {
     for (const [id, room] of Object.entries(ROOMS)) {
       const x = room.left * TILE, y = room.top * TILE, w = (room.right + 1) * TILE - x, h = room.floor * TILE - y;
       g.fillStyle = FILL[id]; g.fillRect(x, y, w, h);
+      if (!get && sky) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); paintLite(g, sky, look, id, x, y, w, h); g.restore(); }
       if (get) {
         g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
         if (BACKDROPS[id]) {
@@ -336,7 +353,7 @@ const WorldMap = (() => {
     }
   }
 
-  return { TILE, COLS, ROWS, W, H, ROOMS, REGIONS, BEDS, AVION_X, BENCHES, CHAT_BENCH, QUEST_BOARD_X, LADDERS, ATTACKER_LANE, cell, standable, groundOf, cellAt,
+  return { loadLite, TILE, COLS, ROWS, W, H, ROOMS, REGIONS, BEDS, AVION_X, BENCHES, CHAT_BENCH, QUEST_BOARD_X, LADDERS, ATTACKER_LANE, cell, standable, groundOf, cellAt,
            span, findPath, route, assignRegions, regionOf, placeBosses, load, paint, paintStage, drawLive };
 })();
 

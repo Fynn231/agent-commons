@@ -89,8 +89,10 @@ class Registry(unittest.TestCase):
     def test_avion_looks_like_nobody_else(self):
         looks = {p.stem: json.loads(p.read_text()) for p in SPRITES.glob("*.json") if p.stem != "index"}
         for form in ("kid", "full_power"):
-            others = [look[form]["layers"] for name, look in looks.items() if name != "avion"]
-            self.assertNotIn(looks["avion"][form]["layers"], others)
+            # Characters may share one sheet; what's drawn is the layers plus the frames picked from them.
+            drawn = lambda look: (look[form]["layers"], look[form]["animations"]["idle"])
+            others = [drawn(look) for name, look in looks.items() if name != "avion"]
+            self.assertNotIn(drawn(looks["avion"]), others)
 
 
 class WorldServer(unittest.TestCase):

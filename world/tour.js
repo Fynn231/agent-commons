@@ -39,7 +39,7 @@ const Tour = (() => {
 
   // A made-up fight that shows every kind of scene. The stage labels it EXAMPLE.
   const exampleBoss = { task_id: "example", title: "Tidy the potion shelf", name: "Tidy the potion shelf", boardName: "Example quest", difficulty: "medium", state: "in_battle",
-                        hp: 100, region: "vale", look: { species: "dragon", variant: "ember" } };
+                        hp: 100, region: "vale", look: { species: "robot", variant: "" } };
   const exampleBeats = [["claim", "claimed"], ["attack", "worker_result"], ["counter", "blocked"], ["recover", "unblocked"], ["finisher", "completed"]]
     .map(([type, content]) => ({ type, content, agent: "vanguard" }));
 

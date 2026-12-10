@@ -4,21 +4,20 @@
 // animation files into one sheet, so Sprites.draw can draw it like any character.
 
 const Bosses = (() => {
-  const PACK = "assets/fantasy-creatures-bundle/";
-  // frame: one frame in the files. anchor: the point that stands on the ground. size: the creature
-  // itself when idle. footprint: how much floor it needs (tails may hang over). All in sheet pixels.
-  // scale: world units per sheet pixel at full size. lift: how far it floats.
+  // Kenney's Pixel Platformer (CC0): one sheet, 24-pixel frames. cols: three frames of one creature.
+  // Each variant is a tint ("" = its own colors), so bosses from other boards look different.
+  const PACK = "assets/kenney-pixel-platformer/tilemap-characters_packed.png";
   const SPECIES = {
-    dragon: { dir: "Emberwing_Dragon", variants: ["venom", "ember", "frost", "void"], frame: [264, 184], anchor: [97, 150],
-              size: [192, 115], footprint: 160, scale: 1, lift: 0, attack: ["fire_breath", 10] },
-    fox:    { dir: "Spirit_Fox", variants: ["ember", "gold", "shadow", "spirit"], frame: [224, 144], anchor: [77, 138],
-              size: [137, 108], footprint: 137, scale: 1, lift: 0, attack: ["foxfire", 8] },
-    golem:  { dir: "Rune_Golem", variants: ["frost", "crystal", "magma", "void"], frame: [208, 184], anchor: [93, 180],
-              size: [100, 155], footprint: 110, scale: .75, lift: 0, attack: ["slam", 8] },
-    jelly:  { dir: "Abyss_Jelly", variants: ["aether", "ember", "toxic", "void"], frame: [176, 184], anchor: [88, 161],
-              size: [97, 138], footprint: 110, scale: .8, lift: 10, attack: ["sting", 8] },
+    robot: { row: 2, cols: [3, 4, 5], variants: ["", "#e0604a", "#9a6be0", "#4fc07a"], frame: [24, 24], anchor: [12, 24],
+             size: [22, 20], footprint: 22, scale: 5, lift: 0 },
+    bat:   { row: 2, cols: [6, 7, 8], variants: ["", "#5a8be0", "#e0c040", "#c050a0"], frame: [24, 24], anchor: [12, 24],
+             size: [22, 16], footprint: 22, scale: 4.5, lift: 30 },
+    drill: { row: 1, cols: [6, 7, 8], variants: ["", "#4aa0e0", "#50c080", "#e0a040"], frame: [24, 24], anchor: [12, 24],
+             size: [18, 20], footprint: 20, scale: 5, lift: 0 },
+    jelly: { row: 2, cols: [0, 1, 2], variants: ["", "#e05a8a", "#60d060", "#e0b040"], frame: [24, 24], anchor: [12, 24],
+             size: [16, 16], footprint: 18, scale: 5.5, lift: 0 },
   };
-  const HOME = { vale: "dragon", amber: "fox", frost: "golem", mine: "jelly" };   // region -> creature
+  const HOME = { vale: "robot", amber: "bat", frost: "drill", mine: "jelly" };   // region -> creature
   const TIERS = { low: 1, medium: 2, high: 3 };
   const TIER_SIZE = [.7, .85, 1];
 
@@ -48,14 +47,12 @@ const Bosses = (() => {
     return ["in_battle", "in_review", "blocked"].includes(boss.state) ? boss.state : "open";
   }
 
-  const animationsOf = species => ({
-    idle: { file: "idle", row: 0, frames: 8, fps: 7 },
-    attack: { file: SPECIES[species].attack[0], row: 1, frames: SPECIES[species].attack[1], fps: 11, loop: false },
-    hurt: { file: "hurt", row: 2, frames: 4, fps: 10, loop: false },
-    death: { file: "death", row: 3, frames: 8, fps: 8, loop: false },
-  });
-  const filesOf = (species, variant) => Object.values(animationsOf(species))
-    .map(a => `${PACK}${SPECIES[species].dir}/${variant}/${a.file}_sheet.png`);
+  const animationsOf = species => {
+    const { row, cols: [a, b, c] } = SPECIES[species];
+    return { idle: { row, frames: [a, b], fps: 3 }, attack: { row, frames: [b, c, b, c], fps: 10, loop: false },
+             hurt: { row, frames: [c, c], fps: 8, loop: false }, death: { row, frames: [a, c, a, c], fps: 6, loop: false } };
+  };
+  const filesOf = () => [PACK];
 
   // ---------- loading (browser only) ----------
   const loaded = new Map();   // "species/variant" -> drawable form, or null while loading or if it failed
@@ -63,10 +60,14 @@ const Bosses = (() => {
     const key = `${species}/${variant}`;
     if (!loaded.has(key)) {
       loaded.set(key, null);
-      Promise.all(filesOf(species, variant).map(loadImage)).then(images => {
-        const { frame, anchor } = SPECIES[species], sheet = document.createElement("canvas");
-        sheet.width = Math.max(...images.map(i => i.width)); sheet.height = frame[1] * images.length;
-        images.forEach((img, row) => sheet.getContext("2d").drawImage(img, 0, row * frame[1]));
+      loadImage(PACK).then(img => {
+        const { frame, anchor } = SPECIES[species], sheet = document.createElement("canvas"), g = sheet.getContext("2d");
+        sheet.width = img.width; sheet.height = img.height;
+        g.drawImage(img, 0, 0);
+        if (variant) {   // keep the shading, take the tint's hue
+          g.globalCompositeOperation = "color"; g.fillStyle = variant; g.fillRect(0, 0, sheet.width, sheet.height);
+          g.globalCompositeOperation = "destination-in"; g.drawImage(img, 0, 0);
+        }
         loaded.set(key, { sheet, frame, anchor, faces: "right", animations: animationsOf(species), tints: new Map() });
       }).catch(err => console.warn(`boss "${key}" skipped, using the drawn fallback:`, err.message));
     }

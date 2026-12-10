@@ -166,14 +166,15 @@ systemDark.addEventListener("change", () => { applyTheme(); paintMap(); });
 
 // The still parts of the map, painted once; repainted when the art arrives or the theme changes.
 const mapCanvas = document.createElement("canvas");
-let mapArt = null;
+let mapArt = null, mapSky = null;   // mapSky: the simpler skies used when the full art isn't installed
 function paintMap() {
   mapCanvas.width = W; mapCanvas.height = H;
-  WorldMap.paint(mapCanvas.getContext("2d"), mapArt, theme.world);
+  WorldMap.paint(mapCanvas.getContext("2d"), mapArt, theme.world, mapSky);
 }
 paintMap();
 WorldMap.load(Sprites.loadImage).then(art => { mapArt = art; paintMap(); },
-  err => console.warn("map art unavailable, using plain rooms:", err.message));
+  err => { console.warn("map art unavailable, using simple skies:", err.message);
+           WorldMap.loadLite(Sprites.loadImage).then(sky => { mapSky = sky; paintMap(); }, () => {}); });
 
 const canvas = document.getElementById("world"), ctx = canvas.getContext("2d");
 const tip = document.getElementById("tip"), cutsceneButton = document.getElementById("cutscenes");

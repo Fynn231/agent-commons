@@ -1,43 +1,109 @@
 {
-  "kid": {
-    "layers": [
-      "assets/minifolks-villagers/Outline/MiniOldWoman.png"
+ "kid": {
+  "layers": [
+   "assets/kenney-pixel-platformer/tilemap-characters_packed.png"
+  ],
+  "frame": [
+   24,
+   24
+  ],
+  "anchor": [
+   12,
+   24
+  ],
+  "scale": 2,
+  "faces": "right",
+  "animations": {
+   "idle": {
+    "row": 0,
+    "frames": [
+     6
     ],
-    "frame": [32, 32],
-    "anchor": [16, 32],
-    "scale": 3,
-    "faces": "right",
-    "animations": {
-      "idle": {"row": 0, "frames": 4, "fps": 5},
-      "walk": {"row": 1, "frames": 6, "fps": 9},
-      "sleep": {"row": 0, "frames": [0], "fps": 1, "rotate": -90}
-    }
-  },
-  "full_power": {
-    "layers": [
-      "assets/gandalfhardcore-characters/Back layers s/Cape purple.png",
-      "assets/gandalfhardcore-characters/Character Asset Pack/Character skin colors/Male Skin1.png",
-      "assets/gandalfhardcore-characters/Character Asset Pack/Male Clothing/Purple Pants.png",
-      "assets/gandalfhardcore-characters/Character Asset Pack/Male Clothing/Boots.png",
-      {"src": "assets/gandalfhardcore-characters/7x Male Clothing/Chainmail.png", "tint": "#e0a020"},
-      {"src": "assets/gandalfhardcore-characters/Character Asset Pack/Male Hair/Male Hair4.png", "tint": "#b4bede"},
-      "assets/gandalfhardcore-characters/35x Hand Items/Male Hand/Golden Sword.png",
-      "assets/gandalfhardcore-characters/Arm Layers/Male/Glove purple.png"
+    "fps": 1
+   },
+   "walk": {
+    "row": 0,
+    "frames": [
+     6,
+     7
     ],
-    "frame": [80, 64],
-    "anchor": [40, 64],
-    "scale": 2,
-    "faces": "left",
-    "animations": {
-      "idle": {"row": 0, "frames": 5, "fps": 6},
-      "walk": {"row": 1, "frames": 8, "fps": 12},
-      "attack": {"row": 5, "frames": 6, "fps": 12, "loop": false},
-      "hurt": {"row": 6, "frames": [0, 1, 1, 0], "fps": 8, "loop": false},
-      "victory": {"row": 4, "frames": [0, 1, 2, 3, 0, 1, 2, 3], "fps": 7, "loop": false}
-    }
-  },
-  "outfits": [
-    {"level": 3, "name": "Diamond sword", "swap": {"assets/gandalfhardcore-characters/35x Hand Items/Male Hand/Golden Sword.png": "assets/gandalfhardcore-characters/35x Hand Items/Male Hand/Diamond Sword.png"}},
-    {"level": 5, "name": "Royal gold cape", "swap": {"assets/gandalfhardcore-characters/Back layers s/Cape purple.png": {"src": "assets/gandalfhardcore-characters/Back layers s/Cape purple.png", "tint": "#e0a020"}}}
-  ]
+    "fps": 6
+   },
+   "sleep": {
+    "row": 0,
+    "frames": [
+     6
+    ],
+    "fps": 1,
+    "rotate": 90
+   }
+  }
+ },
+ "full_power": {
+  "layers": [
+   "assets/kenney-pixel-platformer/tilemap-characters_packed.png"
+  ],
+  "frame": [
+   24,
+   24
+  ],
+  "anchor": [
+   12,
+   24
+  ],
+  "scale": 3.5,
+  "faces": "right",
+  "animations": {
+   "idle": {
+    "row": 0,
+    "frames": [
+     6,
+     6,
+     7
+    ],
+    "fps": 3
+   },
+   "walk": {
+    "row": 0,
+    "frames": [
+     6,
+     7
+    ],
+    "fps": 8
+   },
+   "attack": {
+    "row": 0,
+    "frames": [
+     7,
+     6,
+     7,
+     6
+    ],
+    "fps": 10,
+    "loop": false
+   },
+   "hurt": {
+    "row": 0,
+    "frames": [
+     7,
+     7
+    ],
+    "fps": 6,
+    "loop": false
+   },
+   "victory": {
+    "row": 0,
+    "frames": [
+     6,
+     7,
+     6,
+     7,
+     6,
+     7
+    ],
+    "fps": 6,
+    "loop": false
+   }
+  }
+ }
 }

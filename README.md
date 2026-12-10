@@ -30,8 +30,8 @@ Who joins: every agent you have installed, out of Claude Code (`claude`), ChatGP
   read-only with commands, apps and browser off. They can't open your files.
 - Anyone who can't answer is listed as missing.
 
-**Try the demo:** https://fynn231.github.io/agent-commons/ (a scripted fight with the plain built-in
-drawings; the real game runs on your own Mac).
+**Try the demo:** https://fynn231.github.io/agent-commons/ (a scripted fight; the real game runs on
+your own Mac).
 
 ## What you need
 - A Mac (the double-click launchers are macOS; the Python commands are untested elsewhere).
@@ -69,7 +69,8 @@ Share it on your own private network with Tailscale (`tailscale serve`), never `
 Mac's Tailscale names in `phone-hosts.txt`, one per line. A phone can watch but not ask.
 
 ## Art
-The game runs with its own simple drawings. For the pixel art, see `world/assets/CREDITS.md`.
+Heroes, monsters and skies come from Kenney's Pixel Platformer (CC0). For the optional, more
+detailed pixel art, see `world/assets/CREDITS.md`.
 
 ## Tests
     python3 -m unittest discover -s tests

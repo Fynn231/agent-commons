@@ -1,41 +1,109 @@
 {
-  "kid": {
-    "layers": [
-      "assets/minifolks-villagers/Outline/MiniNobleWoman.png"
+ "kid": {
+  "layers": [
+   "assets/kenney-pixel-platformer/tilemap-characters_packed.png"
+  ],
+  "frame": [
+   24,
+   24
+  ],
+  "anchor": [
+   12,
+   24
+  ],
+  "scale": 2,
+  "faces": "right",
+  "animations": {
+   "idle": {
+    "row": 1,
+    "frames": [
+     0
     ],
-    "frame": [32, 32],
-    "anchor": [16, 32],
-    "scale": 3,
-    "faces": "right",
-    "animations": {
-      "idle": {"row": 0, "frames": 4, "fps": 5},
-      "walk": {"row": 1, "frames": 6, "fps": 9},
-      "sleep": {"row": 0, "frames": [0], "fps": 1, "rotate": -90}
-    }
-  },
-  "full_power": {
-    "layers": [
-      "assets/gandalfhardcore-characters/Character Asset Pack/Character skin colors/Female Skin1.png",
-      "assets/gandalfhardcore-characters/Character Asset Pack/Female Clothing/Boots.png",
-      "assets/gandalfhardcore-characters/43x Female Clothing/Long dress red.png",
-      "assets/gandalfhardcore-characters/Character Asset Pack/Female Hair/Female Hair5.png",
-      "assets/gandalfhardcore-characters/41x Hats/Female Hat/Witch hat.png",
-      "assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Stick.png"
+    "fps": 1
+   },
+   "walk": {
+    "row": 1,
+    "frames": [
+     0,
+     1
     ],
-    "frame": [80, 64],
-    "anchor": [40, 64],
-    "scale": 2,
-    "faces": "left",
-    "animations": {
-      "idle": {"row": 0, "frames": 5, "fps": 6},
-      "walk": {"row": 1, "frames": 8, "fps": 12},
-      "attack": {"row": 5, "frames": 6, "fps": 12, "loop": false},
-      "hurt": {"row": 6, "frames": [0, 1, 1, 0], "fps": 8, "loop": false},
-      "victory": {"row": 4, "frames": [0, 1, 2, 3, 0, 1, 2, 3], "fps": 7, "loop": false}
-    }
-  },
-  "outfits": [
-    {"level": 3, "name": "Moonlit staff", "swap": {"assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Stick.png": {"src": "assets/gandalfhardcore-characters/35x Hand Items/Female Hand/Stick.png", "tint": "#40d0ff"}}},
-    {"level": 5, "name": "Midnight gown", "swap": {"assets/gandalfhardcore-characters/43x Female Clothing/Long dress red.png": {"src": "assets/gandalfhardcore-characters/43x Female Clothing/Long dress red.png", "tint": "#4058d0"}}}
-  ]
+    "fps": 6
+   },
+   "sleep": {
+    "row": 1,
+    "frames": [
+     0
+    ],
+    "fps": 1,
+    "rotate": 90
+   }
+  }
+ },
+ "full_power": {
+  "layers": [
+   "assets/kenney-pixel-platformer/tilemap-characters_packed.png"
+  ],
+  "frame": [
+   24,
+   24
+  ],
+  "anchor": [
+   12,
+   24
+  ],
+  "scale": 3.5,
+  "faces": "right",
+  "animations": {
+   "idle": {
+    "row": 1,
+    "frames": [
+     0,
+     0,
+     1
+    ],
+    "fps": 3
+   },
+   "walk": {
+    "row": 1,
+    "frames": [
+     0,
+     1
+    ],
+    "fps": 8
+   },
+   "attack": {
+    "row": 1,
+    "frames": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "fps": 10,
+    "loop": false
+   },
+   "hurt": {
+    "row": 1,
+    "frames": [
+     1,
+     1
+    ],
+    "fps": 6,
+    "loop": false
+   },
+   "victory": {
+    "row": 1,
+    "frames": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1
+    ],
+    "fps": 6,
+    "loop": false
+   }
+  }
+ }
 }
